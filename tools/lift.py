@@ -58,6 +58,7 @@ CHUNK = 30          # functions per generated .c file: MSVC is slow on huge TUs
 HOOKS = {
     'ot_17BD0': ('host_text(cpu);', ''),        # a string drawn at x,y: what a script waits for
     'ot_0555E': ('guest_clock();', ''),         # the game's clock: the timer and the BIOS tick count
+    'ot_10924': ('guest_clock();', ''),         # GX: is there an event?
 }
 
 

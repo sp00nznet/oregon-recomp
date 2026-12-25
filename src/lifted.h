@@ -18,6 +18,7 @@ void dos_int21(CPU *cpu);
 void bios_int10(CPU *cpu);
 void bios_int16(CPU *cpu);
 void int_handler(CPU *cpu, unsigned num);
+void irq_window(CPU *cpu);                 /* sti */
 void guest_clock(void);                    /* the game reads its clock */
 void host_text(CPU *cpu);                  /* the game draws a string (HOOKS in tools/lift.py) */
 

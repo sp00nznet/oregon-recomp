@@ -59,7 +59,7 @@ uint64_t pit_now(void) { return clk; }
 
 /* ---- PIC ----------------------------------------------------------------- */
 
-static uint8_t pic_mask[2] = { 0xB8, 0xFF };   /* timer, keyboard, cascade, IRQ 5/7? set by the game */
+static uint8_t pic_mask[2] = { 0xB8, 0xFF };   /* timer, keyboard, cascade, IRQ 7: unmasked by the sound driver */
 static int in_irq;                     /* one interrupt at a time; no nesting */
 
 /* ---- PIT ----------------------------------------------------------------- */
@@ -442,6 +442,8 @@ void recomp_tick(CPU *cpu)
     busy = 0;
 }
 
+void irq_window(CPU *cpu) { if (t0_pending || sb_irq_pending()) recomp_tick(cpu); }
+
 void machine_init(void)
 {
     t_start = host_us();
@@ -474,6 +476,7 @@ static unsigned ring_n;
 void host_backtrace(void);
 void recomp_enter(const char *fn)
 {
+    if (in_irq) return;                 /* the program, not its interrupts */
     ring[ring_n++ & 63] = fn;
     static int init;
     static unsigned from, to;

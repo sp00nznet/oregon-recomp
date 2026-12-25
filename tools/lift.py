@@ -56,7 +56,7 @@ CHUNK = 30          # functions per generated .c file: MSVC is slow on huge TUs
 
 # Host calls around game routines (src/lifted.h): before, after.
 HOOKS = {
-    'ot_17BD0': ('host_text(cpu);', ''),        # a string drawn at x,y: what a script waits for
+    'ot_17C31': ('host_text(cpu);', ''),        # a string drawn at x,y: what a script waits for
     'ot_0555E': ('guest_clock();', ''),         # the game's clock: the timer and the BIOS tick count
     'ot_10924': ('guest_clock();', ''),         # GX: is there an event?
 }
@@ -343,6 +343,8 @@ def discover(im, extra):
                 add(cs, o.disp & 0xFFFF)
             elif m == 'call' and o and o.type == OpType.FAR:
                 add(o.far_seg, o.disp)
+            elif m == 'mov' and cs in im.blobs and im.code(cs)[cs * 16 + ip:][:7:3] == b'\xBA\xBB\xE8':
+                add(cs, ins.op2.disp & 0xFFFF)     # `mov dx,handler / mov bx,save / call set_vector` (SBLASTER.COM)
             elif m == 'call' and cs in im.blobs:
                 add_blob_table(cs, ins)
             elif (m == 'mov' and cs in im.blobs and o and o.type == OpType.REG16 and ins.op2 is not None
@@ -356,7 +358,9 @@ def discover(im, extra):
                         break
                     at += j.length
             elif (m == 'mov' and o and o.type in (OpType.MEM, OpType.MOFFS)
-                  and o.seg == 'cs' and ins.op2 is not None and ins.op2.type == OpType.IMM16):
+                  and (o.seg == 'cs' or cs in im.blobs and o.seg == 'es' and o.disp in (0x20, 0x24, 0x34, 0x3C))
+                  and ins.op2 is not None and ins.op2.type == OpType.IMM16):
+                # (es:[20h] and so on: a driver writes its handler into the vector table)
                 # `mov word cs:[x], offset`: a blob's routine pointer, called later
                 # through cs:[x] (the Origin drivers' state machines)
                 v = ins.op2.disp & 0xFFFF
@@ -744,6 +748,8 @@ def lift(game):
                                                 cs * 16, entry_addr=lin - cs * 16)
                 except ValueError as e:
                     sys.exit(f'{names[lin]} (cs {cs:04X}): {e}; writers: ' + str([(hex(k), v) for k, v in SMC_WRITERS.items() if abs(k - int(str(e).split()[-1], 16)) < 6]))
+                # An interrupt that waited comes at the `sti`: a driver opens them for one instruction.
+                body = body.replace('cpu->flags |= FLAG_IF; ', 'cpu->flags |= FLAG_IF; irq_window(cpu); ')
                 for line in body.split('\n'):
                     if 'UNHANDLED' in line or 'needs dispatch' in line:
                         k = line.split('/*')[-1].strip(' */')

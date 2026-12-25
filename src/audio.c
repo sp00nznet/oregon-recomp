@@ -3,11 +3,9 @@
  *
  *   AdLib       OPL2 at 388h (and its Sound Blaster mirrors), music and the
  *               FM sound effects; ymfm via opl.cpp.
- *   Sound Blaster  DSP at 220h, 8-bit single-cycle DMA on channel 1, IRQ 5 --
- *               the BLASTER line dos.c puts in the environment. The digitized
- *               effects are paged out of VSWAP and played a block at a time;
- *               each finished block raises the IRQ, and the game's ISR queues
- *               the next.
+ *   Sound Blaster  DSP at 220h, 8-bit single-cycle DMA on channel 1, IRQ 7 --
+ *               what the game's own SBLASTER.COM has built in. It plays the
+ *               digitized effects, a DMA block at a time.
  *   PC speaker  PIT channel 2 gated through port 61h.
  *
  * Everything is rendered at the OPL's own rate and only as far as emulated
@@ -94,7 +92,7 @@ static struct {
 } sb = { .rate = 11025, .cur = 128 };
 
 int  sb_irq_pending(void) { return sb.irq; }
-int  sb_irq_line(void) { return 5; }
+int  sb_irq_line(void) { return 7; }          /* what the game's SBLASTER.COM has built in (0x208) */
 void sb_irq_ack(void) { sb.irq = 0; }
 
 static void sb_put(uint8_t v) { sb.q[sb.qt] = v; sb.qt = (sb.qt + 1) & 15; }
@@ -180,7 +178,14 @@ int audio_port_in(uint16_t port, uint8_t *v)
     case SB_BASE + 0xA:
         if (sb.qh != sb.qt) { *v = sb.q[sb.qh]; sb.qh = (sb.qh + 1) & 15; } else *v = 0xFF;
         return 1;
-    case SB_BASE + 0xC: *v = 0x00; return 1;           /* ready for a command */
+    case SB_BASE + 0xC: {
+        /* Ready for a command -- but while a sound plays the DSP is busy with it now and
+         * then. The game's driver waits to see that before it stops one, with interrupts
+         * open for a single instruction, so without it the wait never ends. */
+        static unsigned n;
+        *v = sb.playing && (++n & 8) ? 0x80 : 0x00;
+        return 1;
+    }
     case SB_BASE + 0xE: *v = (sb.qh != sb.qt) ? 0x80 : 0x00; sb.irq = 0; return 1;
     }
     return 0;

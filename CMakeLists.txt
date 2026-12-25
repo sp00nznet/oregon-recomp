@@ -22,6 +22,7 @@ endif()
 include("${PCRECOMP_HOME}/cmake/pcrecomp_present.cmake")
 
 if(MSVC)
+    string(REPLACE "/O2" "/O1" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")   # what the lifted code is tested with
     add_compile_options(/W1 /wd4996 /wd4244 /wd4146 /wd4102 /wd4101 /wd4267 /wd4018 /wd4305 /bigobj)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     add_link_options(/STACK:67108864)   # lifted call chains are deep

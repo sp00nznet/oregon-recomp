@@ -349,7 +349,7 @@ void dos_boot(CPU *cpu, const Program *p)
     /* environment */
     {
         char env[512]; int n = 0;
-        const char *vars[] = { "COMSPEC=C:\\COMMAND.COM", "PATH=C:\\", "BLASTER=A220 I5 D1 T3", NULL };
+        const char *vars[] = { "COMSPEC=C:\\COMMAND.COM", "PATH=C:\\", "BLASTER=A220 I7 D1 T3", NULL };
         for (int i = 0; vars[i]; i++) { strcpy(env + n, vars[i]); n += (int)strlen(vars[i]) + 1; }
         env[n++] = 0; env[n++] = 1; env[n++] = 0;
         n += sprintf(env + n, "C:\\OREGON\\%s", p->exe) + 1;

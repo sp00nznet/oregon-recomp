@@ -1,0 +1,4 @@
+# Code only ever reached through a stored pointer, found by playing, as the
+# segment and offset of the running game (load segment 0110). Lifted by tools/lift.py.
+1A20:0950
+1A20:0951

@@ -1,0 +1,10 @@
+game/
+work/
+build*/
+saves/
+*.bmp
+*.wav
+*.mp4
+*.log
+__pycache__/
+/*.lnk

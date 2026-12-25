@@ -11,6 +11,8 @@
  * owning everything up to A000, as DOS hands it over; Borland's startup then
  * shrinks it (4Ah) and grows its far heap back.
  */
+#include "font8x16.h"
+#include "recomp16/platform/font8x8.h"
 #include "machine.h"
 #include "recomp16/ems.h"
 #include <setjmp.h>
@@ -376,8 +378,14 @@ void dos_boot(CPU *cpu, const Program *p)
         uint16_t w = (uint16_t)((m[a] | m[a + 1] << 8) + LOAD_SEG);
         m[a] = (uint8_t)w; m[a + 1] = (uint8_t)(w >> 8);
     }
-    /* After the image: its resident overlays (tools/lift.py) reach past F000.
-     * The EMS driver's name where INT 67h points, for programs that look there. */
+    /* The ROM's characters, at BC00, above the text page. After the image too: its
+     * resident overlays (tools/lift.py) reach past F000. */
+    for (int ch = 0; ch < 256; ch++) {
+        for (int y = 0; y < 16; y++) m[0xBC000 + ch * 16 + y] = ch >= 32 && ch < 127 ? font8x16_ascii[ch - 32][y] : font8x8_cp437[ch][y / 2];
+        memcpy(m + 0xBD000 + ch * 8, font8x8_cp437[ch], 8);
+    }
+
+    /* The EMS driver's name where INT 67h points, for programs that look there. */
     memcpy(m + STUB_SEG * 16 + 0x0A, "EMMXXXX0", 8);
     cpu->cs = (uint16_t)(LOAD_SEG + p->entry_cs); cpu->ip = p->entry_ip;
     cpu->ss = (uint16_t)(LOAD_SEG + p->entry_ss); cpu->sp = p->entry_sp;
@@ -699,7 +707,13 @@ void bios_int10(CPU *c)
             }
         }
         break;
-    case 0x11: break;                               /* font loads: text mode only */
+    case 0x11:                                      /* 30h: where the ROM's characters are; the rest loads text fonts */
+        trace("[bios] font %02X %02X\n", c->al, c->bh);
+        if (c->al == 0x30) {
+            c->es = 0xBC00; c->cx = c->bh == 6 ? 16 : 8; c->dl = 24;
+            c->bp = c->bh == 6 ? 0 : c->bh == 4 ? 0x1400 : 0x1000;
+        }
+        break;
     case 0x12: if (c->bl == 0x10) { c->bh = 0; c->bl = 3; c->cx = 0x0009; } break;
     case 0x1A: if (c->al == 0) { c->al = 0x1A; c->bx = 0x0008; } break;   /* VGA, colour */
     default: trace("[bios] INT 10h AH=%02X\n", c->ah);

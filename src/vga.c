@@ -10,7 +10,6 @@
  * VRAM is stored interleaved, vram[offset*4 + plane]; in 256 colours it is plain bytes.
  */
 #include "machine.h"
-#include "recomp16/platform/font8x8.h"
 
 static uint8_t vram[0x100000];          /* 1 MB, as a VESA card of 1992 had */
 static uint32_t bank;                    /* where the window at A000 is, in 256 colours */
@@ -232,7 +231,7 @@ void vga_compose(uint32_t *out, int *w, int *h)
                 uint32_t fg = rgb(attr[at & 15] & 0x3F), bg = rgb(attr[(at >> 4) & 7] & 0x3F);
                 if ((at & 0x80) && (blink & 32)) fg = bg;
                 for (int y = 0; y < 16; y++) {
-                    uint8_t bits = font8x8_cp437[ch][y >> 1];
+                    uint8_t bits = g_cpu.mem[0xBC000 + ch * 16 + y]          /* dos_boot put them there */;
                     if (r == cy && c == cx && y >= 13 && (blink & 16)) bits = 0xFF;
                     uint32_t *o = out + (r * 16 + y) * 640 + c * 8;
                     for (int x = 0; x < 8; x++) o[x] = (bits & (0x80 >> x)) ? fg : bg;

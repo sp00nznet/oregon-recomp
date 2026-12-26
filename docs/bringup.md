@@ -40,8 +40,7 @@ time, about what a 486 needed.
 ## No letters on the forms
 
 The forms use the VGA's own 8x16 characters, which the game asks the BIOS for (INT 10h, 1130h).
-There is no ROM here, and none may be shipped, so the shapes in `src/font8x16.h`
-were written by hand.
+There is no ROM here, so the standard VGA shapes are a table in `src/font8x16.h`.
 
 ## The wagon stopped for good
 

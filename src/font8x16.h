@@ -1,7 +1,7 @@
 /*
  * font8x16.h - the 8x16 characters a VGA card has in its ROM (INT 10h, AX=1130h,
- * BH=6), 20h to 7Eh: the game writes with them where the player types. Drawn row by
- * row for this project after the well-known shapes; the others are the 8x8 set's
+ * BH=6), 20h to 7Eh: the game writes with them where the player types. They are the
+ * standard VGA shapes, as in Linux's console font; the others are the 8x8 set's
  * (recomp16/platform/font8x8.h), each row twice.
  */
 #include <stdint.h>

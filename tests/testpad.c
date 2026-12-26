@@ -1,8 +1,8 @@
-/* testpad.c - netlab's virtual pad: an xinput1_4.dll for test machines, which
+/* testpad.c - a pad made of software: an xinput1_4.dll for test machines, which
  * have no controller. Put beside the exe, it is what the presenter's pad.c
- * loads. It reads netlab's pad mailbox, pad.txt beside the exe: "MASK
+ * loads. It reads pad.txt beside the exe: "MASK
  * MS [LX LY RT LT]" (XInput's button bits in hex, sticks -100..100, triggers
- * 0..100) holds that for MS and empties the file, as `netlab play`'s pad step expects.
+ * 0..100) holds that for MS and empties the file, as tests/wintest.py expects.
  *   clang-cl -m32 /LD /MT testpad.c /Fexinput1_4.dll
  * Never shipped: Setup doesn't build it. */
 #include <windows.h>

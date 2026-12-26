@@ -50,7 +50,7 @@ def from_dir(path):
         up = {n.upper(): os.path.join(d, n) for n in names}
         if 'OREGON.EXE' in up and 'OREGON.GXL' in up:
             return {n: open(p, 'rb').read() for n, p in up.items() if n in WANT}
-    for n in sorted(os.listdir(path)):                      # or the zip of it, as it was downloaded
+    for n in sorted(os.listdir(path)):                      # or the zip of it
         p = os.path.join(path, n)
         if n.lower().endswith('.zip') and zipfile.is_zipfile(p):
             try:

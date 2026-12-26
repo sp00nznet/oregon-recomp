@@ -54,8 +54,8 @@ both; `--sound none` is silent. With the Sound Blaster and the AdLib the music i
 Effects are 8-bit samples at 9 kHz: the gunshot, the dry click, the hit, accidents and illness.
 The music plays at the title, the landmarks and the funerals, not while the wagon rolls. That is the game's own choice.
 
-The 8x16 letters on the forms are drawn by us, not copied from a PC's ROM, so a pixel
-may differ from what a certain VGA card showed.
+The 8x16 letters on the forms are the standard VGA shapes (`src/font8x16.h`); a certain card's
+may differ by a pixel.
 
 ## The window
 

@@ -19,7 +19,7 @@ recomp.
 
 ## Status
 
-**Early alpha: it plays, from Matt's store to Oregon.** Not released yet. It was tested by script and
+**Early alpha: it plays, from Matt's store to Oregon.** It was tested by script and
 has **not been played by hand**: a program clicked through whole journeys, and the frames were looked at.
 
 | Area | State |
@@ -39,7 +39,7 @@ What was tried and how: [docs/STATUS.md](docs/STATUS.md).
 ## Getting Started
 
 You need **your own copy of The Oregon Trail Deluxe for DOS**, version 3.0: the folder
-with `OREGON.EXE` and `OREGON.GXL`, a .zip of it (a zip inside a zip is fine), or the folder that .zip is in.
+with `OREGON.EXE` and `OREGON.GXL`, a .zip of it, or a folder with that .zip in it.
 Nothing from the game is in this repository or downloaded for you; everything is
 built on your machine from your copy.
 
@@ -104,6 +104,11 @@ All from the recompiled game's own frames.
 | ![Crossing the Kansas River](docs/screenshots/river.png) | ![Hunting](docs/screenshots/hunt.png) |
 | ![A funeral on the trail](docs/screenshots/funeral.png) | ![The Willamette Valley](docs/screenshots/oregon.png) |
 | ![The same in 16 colors](docs/screenshots/16.png) | ![Sharp text, in a window 1080 pixels high](docs/screenshots/sharp.png) |
+
+## Contributors
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md) for who did what, and [CONTRIBUTING.md](CONTRIBUTING.md)
+before a pull request.
 
 ## License
 

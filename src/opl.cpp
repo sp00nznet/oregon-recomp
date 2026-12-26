@@ -2,7 +2,7 @@
 // (BSD-3-Clause, third_party/ymfm). A C face over it for audio.c.
 //
 // The only part of the chip that has to run in step with the guest rather
-// than the audio stream is its timers: SD_Startup detects the AdLib by
+// than the audio stream is its timers: the game detects the AdLib by
 // starting timer 1 and expecting the status register to show it expired
 // ~80 us later. Any armed timer is simply reported expired at the next status
 // read, which is all the detection loop can observe.

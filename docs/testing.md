@@ -14,7 +14,8 @@ py tests\livetest.py --exe build\Release\oregon.exe --out work\live           # 
   travels, floats the rivers, hunts when food runs low, rests when health is poor, and goes on until the
   Willamette Valley or the last death. It writes a screenshot at every halt and the
   text the game drew (`play.log`). `set SEED=3` first gives another journey: the
-  game's random numbers depend on when you click. `-16` and other game options can be
+  game's random numbers depend on when you click. `set RAFT=1` takes the river at The Dalles
+  and not the toll road. `-16` and other game options can be
   added at the end.
 - **saves.py** ends with an error if the Status page differs after loading in a new
   process, or if anything in `game\` changed.

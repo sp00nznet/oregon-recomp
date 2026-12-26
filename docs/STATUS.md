@@ -16,11 +16,20 @@ pcrecomp's `main`.
 
 ## What was played
 
-@@PLAYED@@
+By script ([testing.md](testing.md)), headless, with no missing function in any run:
+
+- **To Oregon.** A party left Independence on April 1, 1848, was at The Dalles on September 25
+  (1,839 miles), was saved there, loaded in a new process, and took the Barlow Toll Road to the
+  Willamette Valley on October 6 with two people alive. 1,284 points, seventh
+  on the List of Legends. The same save in 16 colors arrives too, with 1,289.
+- **Down the Columbia instead.** From that save the raft hits rocks, loses supplies and people, and is
+  destroyed; the script holds one course and has never brought it to the landing.
+- **The other ending.** Most journeys end with "Everyone in your party has died", between 1,200 and
+  1,800 miles, then the title and the List of Legends. One whole journey was played in 16 colors.
 
 | Screen | State |
 |---|---|
-| Title, Introduction, List of Legends | Working; the title and the legends take turns, as in the original |
+| Title, Introduction, List of Legends | Working; the title and the legends take turns; a score is entered and kept |
 | Party and occupation, Matt's General Store, the month | Working, with the mouse and the keyboard |
 | Travel, map, weather, the log | Working |
 | Events: illness, death, theft, fire, lost trail, broken parts, found supplies | Seen in the journeys |
@@ -45,5 +54,8 @@ may differ from what a certain VGA card showed.
 
 ## Not done
 
+- The raft's landing has not been seen: every scripted ride ended in the river.
+- The script plays a banker who buys the same things each time.
 - A pad was not tried by hand.
-- Slower or faster simulation speeds, and the other occupations' whole journeys.
+- Slower or faster simulation speeds, and whole journeys with the other occupations.
+- Thin leftovers of the trail screen's lines show at the bottom edge of the last page; whether the original has them too is not known.

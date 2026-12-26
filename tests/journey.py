@@ -56,19 +56,26 @@ def over(g):
     """The last death, or the Willamette Valley: the pages after it, back to the title."""
     print(f'{g.ms:.0f} the end:', g.screen()[-200:])
     g.run(1500); g.shot('theend')
-    for i in range(4):
-        g.clear(); g.click(324, 423); g.run(3000); g.shot('over')
+    for i in range(6):
+        g.clear(); g.click(324, 423); g.click(512, 392); g.run(3000); g.shot('over')      # OK is in one of two places
         print('   over:', g.screen()[-200:])
+        if 'enter your name' in g.screen():                   # a place on the List of Legends
+            g.key('ENTER', 1500); g.shot('legend')
 
 
-def raft(g):
-    """Down the Columbia: ponytail: no steering yet, only what comes."""
-    for i in range(24):
-        g.clear(); g.run(4000); g.shot('raft'); print(f'{g.ms:.0f} raft:', g.screen()[-160:])
-        if 'Everyone in your party' in g.screen() or 'Willamette' in g.screen():
+def raft(g, x=280):
+    """Down the Columbia: the mouse steers. ponytail: one course held, what it hits it hits."""
+    g.click(358, 393, 1500)
+    for i in range(300):
+        g.move(x, 300); g.run(1500)
+        if i % 8 == 0:
+            g.shot('raft')
+        s = g.screen()
+        if 'Everyone in your party' in s or 'have reached' in s:
             return over(g)
-        if i == 1:
-            g.click(*OK)
+        if 'You Lost' in s:
+            print(f'{g.ms:.0f} rock:', s[s.rindex('You Lost'):][:160]); g.shot('rock')
+            g.clear(); g.key('ENTER', 500)
 
 
 def travel(g, days=900, hungry=250):
@@ -99,9 +106,10 @@ def travel(g, days=900, hungry=250):
             g.click(*OK); g.run(500); g.click(*CONT)
         elif 'Which way' in s or 'trail divides' in s:
             print(f'{g.ms:.0f} fork:', s[-160:])
-            g.shot('fork'); g.click(147, 178)           # the short ways, and the raft
+            g.shot('fork'); g.click(147, 123 if 'Raft' in s and not os.environ.get('RAFT') else 178)     # the short ways; the toll road, or RAFT=1
             g.run(1500)
-            if 'Raft' in s:
+            if 'Raft' in s and os.environ.get('RAFT'):
+                g.clear()
                 return raft(g)
             g.click(*OK); g.click(*CONT)
         elif 'Moving' in s:
@@ -114,8 +122,8 @@ def travel(g, days=900, hungry=250):
             g.clear(); g.click(*OK); g.run(700); g.click(*CONT); g.run(1500)
             print('   then:', g.screen()[-200:])
             unknown += 1
-            if unknown == 4:
-                break
+            if unknown == 4:          # the last page, its text drawn while a hunt was being closed
+                return over(g)
     g.shot('end')
 
 

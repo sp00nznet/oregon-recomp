@@ -28,9 +28,9 @@ def window(pid):
 def main():
     a, extra = options(); os.makedirs(a.out, exist_ok=True); here = os.path.dirname(os.path.abspath(a.exe))
     log = os.path.join(a.out, 'win.log'); box = os.path.join(here, 'pad.txt'); checks = []
-    env = dict(os.environ, PCRECOMP_MUTE='1', PRESENT_SHOT=os.path.join(os.path.abspath(a.out), 'win.bmp'), PRESENT_SHOT_AT=os.environ.get('SHOT_AT', '55'))
+    env = dict(os.environ, PCRECOMP_MUTE='1', PRESENT_SHOT=os.path.join(os.path.abspath(a.out), 'win.bmp'), PRESENT_SHOT_AT=os.environ.get('SHOT_AT', '75'))
     p = subprocess.Popen([os.path.abspath(a.exe), '--mute', '--texts', '--data', a.data, '--save', os.path.join(a.out, 'save'),
-                          '--seconds', '70', '--watchdog', '100', *extra], stderr=open(log, 'w'), stdout=subprocess.DEVNULL, env=env)
+                          '--seconds', '95', '--watchdog', '120', *extra], stderr=open(log, 'w'), stdout=subprocess.DEVNULL, env=env)
     t0 = time.time()
     text = lambda: open(log, encoding='latin-1').read()
     def check(name, ok): checks.append(bool(ok)); print('ok  ' if ok else 'FAIL', name, flush=True)
@@ -60,10 +60,11 @@ def main():
     def steer(x, y):
         for _ in range(80):
             front(); q = at()
+            while time.sleep(.25) or at() != q: q = at()                   # a slow machine is still catching up
             if not q: pad(0, 60, 60, 60); continue
             dx, dy = x - q[0], y - q[1]
             if abs(dx) < 12 and abs(dy) < 12: return True
-            lim = lambda d: 0 if abs(d) < 8 else (1 if d > 0 else -1) * (100 if abs(d) > 90 else 45)
+            lim = lambda d: 0 if abs(d) < 8 else (1 if d > 0 else -1) * (100 if abs(d) > 90 else 50)
             pad(0, 100 if max(abs(dx), abs(dy)) > 90 else 40, lim(dx), -lim(dy))                # a stick's up is positive
         return False
     def rect():

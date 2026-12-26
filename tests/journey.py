@@ -37,6 +37,8 @@ def hunt(g, aims=((200, 150), (300, 170), (420, 160), (500, 200), (120, 200), (3
             g.shot('hunt')
     if 'Hunting Outcome' not in g.screen():
         g.click(427, 407); g.run(2500)               # End Hunting
+        if 'Export Trail Log' in g.screen():         # it had just ended by itself, and that was Options
+            g.click(373, 424); g.run(1000)
     g.shot('hunted')
     print('hunted:', g.screen()[-300:])
     g.click(*OK); g.run(1000); g.shot('after')
@@ -166,8 +168,6 @@ def travel(g, days=900, hungry=250):
             unknown = 0
             if food < hungry:
                 hunt(g); food = pounds(g.screen(), food); g.clear(); g.click(*CONT)
-        elif 'Export Trail Log' in s:               # the hunt was over before its End button was clicked
-            g.click(373, 424); g.run(500); g.click(*CONT)
         elif 'have to trade for one' in s:          # a broken part and no spare
             g.click(*OK); trade(g, {'wheel': 108, 'axle': 124, 'tongue': 140}[s.split('broken wagon ')[-1].split()[0]], 1, 20)
             g.clear(); g.click(*CONT)

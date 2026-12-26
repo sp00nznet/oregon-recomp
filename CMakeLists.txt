@@ -22,7 +22,10 @@ endif()
 include("${PCRECOMP_HOME}/cmake/pcrecomp_present.cmake")
 
 if(MSVC)
-    string(REPLACE "/O2" "/O1" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")   # what the lifted code is tested with
+    # What the lifted code is tested with. Both languages: a Visual Studio project takes the
+    # C++ flags for a target that has any C++ in it.
+    string(REPLACE "/O2" "/O1" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
+    string(REPLACE "/O2" "/O1" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
     add_compile_options(/W1 /wd4996 /wd4244 /wd4146 /wd4102 /wd4101 /wd4267 /wd4018 /wd4305 /bigobj)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     add_link_options(/STACK:67108864)   # lifted call chains are deep

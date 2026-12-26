@@ -63,24 +63,71 @@ def over(g):
             g.key('ENTER', 1500); g.shot('legend')
 
 
-def raft(g, x=280):
-    """Down the Columbia: the mouse steers. ponytail: one course held, what it hits it hits."""
+def sprites(g):
+    """The river's five sprites (the raft, three rocks, the mark on the map), out of the game's
+    memory: a table of far pointers on the stack, found by the raft's size, 72x61."""
+    m = g.peek(0, 0xFFFF, 'S')
+    for o in range(0, 0xFFE0, 2):
+        off, seg = m[o] | m[o + 1] << 8, m[o + 2] | m[o + 3] << 8
+        if seg < 0x2000 or seg > 0x9F00 or off > 15:
+            continue
+        w = g.peek(off + 0x24, 4, f'{seg:X}')
+        if w == bytes((61, 0, 72, 0)):
+            return [(int.from_bytes(m[i:i + 2], 'little'), f"{int.from_bytes(m[i + 2:i + 4], 'little'):X}") for i in range(o, o + 20, 4)]
+    raise SystemExit('the raft is not in memory')
+
+
+def raft(g):
+    """Down the Columbia. The mouse steers; the rocks are read from the game's memory, never written."""
     g.click(358, 393, 1500)
-    for i in range(300):
-        g.move(x, 300); g.run(1500)
-        if i % 8 == 0:
-            g.shot('raft')
+    ptrs, rocks, best = sprites(g), 0, 275
+    for i in range(1500):
+        x, *rest = [int.from_bytes(g.peek(o + 0x20, 2, s), 'little') for o, s in ptrs]
+        danger = []
+        for o, s in ptrs[1:4]:
+            b = g.peek(o + 0x20, 8, s); rx, ry, h, w = (int.from_bytes(b[k:k + 2], 'little') for k in (0, 2, 4, 6))
+            if 60 < ry < 300:                              # it comes down from a point far above: where it will be beside the raft
+                k = max(1, (275 + 112) / (ry + h / 2 + 112)); c = 293 + (rx + w / 2 - 293) * k
+                danger.append((c - 34, c + 34, ry))
+        def cost(t):
+            return sum((min(t + 72, r) - max(t, l)) * y for l, r, y in danger if t < r and t + 72 > l) * 100 + abs(t - x)
+        best = min(range(84, 388, 8), key=cost)
+        g.move(best + 36, 300); g.run(150)
+        if i % 40 == 0:
+            g.shot('raft'); print(f'{g.ms:.0f} raft {x} -> {best}, rocks {[(round(l + 34), y) for l, _, y in danger]}, mark {rest[3]},{int.from_bytes(g.peek(ptrs[4][0] + 0x22, 2, ptrs[4][1]), "little")}')
         s = g.screen()
-        if 'Everyone in your party' in s or 'have reached' in s:
+        if 'Everyone in your party' in s or 'have reached' in s or 'Willamette' in s:
             return over(g)
         if 'You Lost' in s:
-            print(f'{g.ms:.0f} rock:', s[s.rindex('You Lost'):][:160]); g.shot('rock')
+            rocks += 1; print(f'{g.ms:.0f} rock:', s[s.rindex('You Lost'):][:160]); g.shot('rock')
             g.clear(); g.key('ENTER', 500)
+    g.shot('raftend')
+
+
+def trade(g, want=92, n=10, tries=6):
+    """Bullets, say: the first offer is taken."""
+    for t in range(tries):
+        g.click(567, 65); g.run(1200); g.shot('trade')
+        g.click(217, want + 7); g.type(str(n)); g.clear(); g.click(305, 214); g.run(2500); g.shot("offer")
+        s = g.screen(); print(f'{g.ms:.0f} trade:', s[-300:])
+        g.clear(); g.click(312, 135); g.run(1500); g.shot('traded'); print('   then:', g.screen()[-300:])
+        g.key('ENTER', 800)
+        if 'deal' in s:
+            return
+
+
+def options_page(g, speed=None, secs=None):
+    """Options: how fast the trail goes by (0 slow, 1, 2 fast), and the length of a hunt in seconds."""
+    g.click(452, 422); g.run(1500)
+    if speed is not None: g.click((177, 222, 267)[speed], 307)
+    if secs is not None: g.click(147 + 30 * (secs // 20 - 1), 367)
+    g.shot('options'); g.click(253, 424); g.run(1500)
 
 
 def travel(g, days=900, hungry=250):
     """Goes on until the journey is over; what every halt was."""
     still, halts, unknown, food, rested = 0, 0, 0, 9999, 0
+    patience = 10 if os.environ.get('SPEED') == '0' else 4      # a slow day passes without a word
     g.clear(); g.click(*CONT)
     for _ in range(days * 2):
         g.clear(); g.run(1000)
@@ -94,15 +141,17 @@ def travel(g, days=900, hungry=250):
                 g.click(*CONT); g.run(500); rest(g); rested = g.ms; g.clear(); g.click(*CONT)
             continue
         still += 1
-        if still < 4:
+        if still < patience:
             continue
         still = 0; halts += 1
         g.shot('halt'); g.clear(); g.click(*CONT); g.run(1200)
         s = g.screen()
         if 'You must cross' in s:
             g.shot('river'); deep = float(s.split('and  ')[1].split()[0]) if 'and  ' in s else 9
-            g.clear(); g.click(145, 132 if deep < 2.5 else 187); g.run(9000); g.shot('crossed')
-            print(f'{g.ms:.0f} river, {deep} ft:', g.screen()[-120:])
+            way = os.environ.get('CROSS', 'ford' if deep < 2.5 else 'float')
+            if way == 'ferry' and 'ferry' not in s: way = 'float'
+            g.clear(); g.click(146, {'ford': 133, 'float': 188, 'ferry': 243}[way]); g.run(9000); g.shot('crossed')
+            print(f'{g.ms:.0f} river, {deep} ft, {way}:', g.screen()[-120:])
             g.click(*OK); g.run(500); g.click(*CONT)
         elif 'Which way' in s or 'trail divides' in s:
             print(f'{g.ms:.0f} fork:', s[-160:])
@@ -117,6 +166,11 @@ def travel(g, days=900, hungry=250):
             unknown = 0
             if food < hungry:
                 hunt(g); food = pounds(g.screen(), food); g.clear(); g.click(*CONT)
+        elif 'Export Trail Log' in s:               # the hunt was over before its End button was clicked
+            g.click(373, 424); g.run(500); g.click(*CONT)
+        elif 'have to trade for one' in s:          # a broken part and no spare
+            g.click(*OK); trade(g, {'wheel': 108, 'axle': 124, 'tongue': 140}[s.split('broken wagon ')[-1].split()[0]], 1, 20)
+            g.clear(); g.click(*CONT)
         else:
             g.shot('modal'); print(f'{g.ms:.0f} MODAL:', s[-300:])
             g.clear(); g.click(*OK); g.run(700); g.click(*CONT); g.run(1500)
@@ -132,7 +186,13 @@ if __name__ == '__main__':
     os.makedirs(o.out, exist_ok=True)
     g = Game(o.exe, o.out, *extra, data=o.data, wd=int(os.environ.get('WD', 600)))
     try:
-        outfit(g, int(os.environ.get('SEED', 0)))
+        e = lambda k, d=None: int(os.environ.get(k, -1 if d is None else d))
+        job = e('JOB', 0)                                     # 0 banker ... 7 teacher; the poorer buy less
+        outfit(g, e('SEED', 0), job=227 + 20 * job, buy=(9, 20, 20, 3, 3, 3, 2000) if job in (0, 3, 5) else (4, 5, 10, 0, 0, 0, 600))
+        if e('SPEED') >= 0 or e('SECS') >= 0:
+            options_page(g, e('SPEED') if e('SPEED') >= 0 else None, e('SECS') if e('SECS') >= 0 else None)
+        if e('TRADE') >= 0:
+            trade(g)
         travel(g)
     finally:
         print(f'end at {g.ms:.0f} ms'); g.quit()

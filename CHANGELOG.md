@@ -9,5 +9,8 @@
 - Saving, loading, exported trail logs and the List of Legends, all in `saves/`.
 - Music and effects on the Sound Blaster, AdLib and PC speaker.
 - `Setup.cmd` takes a folder or a .zip of the game.
+- Sharp text (`--sharp-text 1`, or the menu): the game's letters at the window's own size. Off by default.
+- Smooth trail (`--smooth 1`, or the menu): the ground moves between the game's steps. Off by default.
+- `Setup.cmd` also takes a folder with the .zip in it, and stops if the pcrecomp beside it is too old.
 - Fixed: the wagon stopped for good at the second sound (the sound card was on the wrong interrupt).
 - Fixed: no music (MIDPAK runs it from the CMOS clock).

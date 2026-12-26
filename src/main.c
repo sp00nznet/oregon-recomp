@@ -10,6 +10,9 @@
  *   --args "..."      anything else for the game's command line
  *   --sound WHAT      sb, adlib, speaker or none, kept in OT.CNF
  *   --classic         the picture as it was: the plain scaling, whatever the settings say
+ *   --sharp-text 0|1  the letters at the window's own resolution (F10's menu keeps it)
+ *   --smooth 0|1      the trail's ground moves between the game's steps (kept by the same menu)
+ *   --shot-height N   screenshots as a window N pixels high shows them
  *   --headless        no window, no audio device, as fast as it goes
  *   --realtime        headless, but held to the wall clock
  *   --clock N         headless: start N seconds after noon (another draw of the random numbers)
@@ -141,6 +144,7 @@ int main(int argc, char **argv)
     g_opt.datadir = "game"; g_opt.savedir = "saves";
     if (m && *m && *m != '0') g_opt.mute = 1;
     present_load_settings();
+    host_settings();
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
@@ -162,6 +166,9 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--args") && v) { game_arg(v); i++; }
         else if (!strcmp(a, "--shot-at") && v) { g_opt.shots = v; i++; }
         else if (!strcmp(a, "--wav") && v) { g_opt.wav = v; i++; }
+        else if (!strcmp(a, "--sharp-text") && v) { g_opt.sharp = atoi(v); i++; }
+        else if (!strcmp(a, "--smooth") && v) { g_opt.smooth = atoi(v); i++; }
+        else if (!strcmp(a, "--shot-height") && v) { g_opt.shot_h = atoi(v); i++; }
         else if (!strcmp(a, "--mute")) g_opt.mute = 1;
         else if (!strcmp(a, "--trace")) g_opt.trace = 1;
         else if (!strcmp(a, "--realtime")) g_opt.realtime = 1;

@@ -798,6 +798,8 @@ void mouse_abs(double fx, double fy, int buttons)
     mx = nx; my = ny; mouse_clamp(); mouse_buttons(buttons);
 }
 
+void mouse_where(int *x, int *y) { *x = mx; *y = my; }
+
 /* Scripted input (--keys "ms:CLICK@x;y"): game coordinates. */
 void mouse_set(int x, int y, int buttons) { mx = x; my = y; mouse_clamp(); mouse_buttons(buttons); }
 

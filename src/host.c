@@ -13,6 +13,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <mmsystem.h>
+#include <stddef.h>
 #endif
 
 #define FRAME_MAX (640 * 480)
@@ -26,15 +27,63 @@ static CRITICAL_SECTION lock;
 static uint32_t ready[FRAME_MAX], shown[FRAME_MAX];
 static int rw, rh;
 
+/* --sharp-text: the picture made here at the window's own size, the letters drawn last. */
+static SharpPicture *sp_new, *sp_ready, *sp_shown;    /* the game's thread's, handed over, the window's */
+static int sp_ok, frame_w = 640;
+#define SP_SIZE(p) (offsetof(SharpPicture, g) + (p)->n * sizeof(SharpGlyph))
+
+static int sharp_frame(present_frame *f)
+{
+    static uint32_t *out; static int ow, oh, os;
+    int cw, ch, fresh = 0, sm = g_present.scale == PRESENT_SMOOTH ? 2 : g_present.scale == PRESENT_SHARP;
+    if (!g_opt.sharp || g_present.scale == PRESENT_CRT || !sp_new) return 0;       /* the CRT look is of the 640x480 picture */
+    present_client(&cw, &ch);
+    int w = cw * 3 < ch * 4 ? cw : ch * 4 / 3, h = w * 3 / 4;
+    if (g_present.scale == PRESENT_INTEGER) { w = w / 640 * 640; h = w * 3 / 4; }
+    if (w <= 640) return 0;                              /* nothing to gain */
+    EnterCriticalSection(&lock);
+    int ok = sp_ok;
+    if (ok && (SP_SIZE(sp_ready) != SP_SIZE(sp_shown) || memcmp(sp_ready, sp_shown, SP_SIZE(sp_ready)))) {
+        memcpy(sp_shown, sp_ready, SP_SIZE(sp_ready)); fresh = 1;
+    }
+    LeaveCriticalSection(&lock);
+    if (!ok) return 0;
+    if (w != ow || h != oh || !out) { free(out); out = malloc((size_t)w * h * 4); ow = w; oh = h; fresh = 1; if (!out) return 0; }
+    if (sm != os) { os = sm; fresh = 1; }
+    if (fresh) sharp_draw(sp_shown, out, w, h, sm);
+    *f = (present_frame){ .px = out, .w = w, .h = h, .bpp = 32 };
+    return 1;
+}
+
 static int ot_frame(present_frame *f)
 {
+    if (sharp_frame(f)) { frame_w = f->w; return 1; }
     EnterCriticalSection(&lock);
     int w = rw, h = rh;
     memcpy(shown, ready, (size_t)w * h * 4);
     LeaveCriticalSection(&lock);
     if (!w) return 0;
+    frame_w = w;
     *f = (present_frame){ .px = shown, .w = w, .h = h, .bpp = 32, .aspect_w = 4, .aspect_h = 3 };   /* 640x480; the text screen was as high */
     return 1;
+}
+
+/* The menu's items, after the presenter's. */
+enum { M_SHARP = 1, M_SMOOTH };
+static void ot_menu(void *m)
+{
+    AppendMenuA(m, MF_STRING | (g_opt.sharp ? MF_CHECKED : 0), M_SHARP, "Sharp text");
+    AppendMenuA(m, MF_STRING | (g_opt.smooth ? MF_CHECKED : 0), M_SMOOTH, "Smooth trail");
+}
+static void ot_command(int id)
+{
+    if (id == M_SHARP) { g_opt.sharp = !g_opt.sharp; present_ini_set_int(present_title.section, "sharp_text", g_opt.sharp); }
+    if (id == M_SMOOTH) { g_opt.smooth = !g_opt.smooth; present_ini_set_int(present_title.section, "smooth_trail", g_opt.smooth); }
+}
+void host_settings(void)
+{
+    g_opt.sharp = present_ini_int("display", "sharp_text", 0);
+    g_opt.smooth = present_ini_int("display", "smooth_trail", 0);
 }
 
 static void ot_key(int sc, int down)
@@ -75,7 +124,7 @@ static volatile int ptr_x, ptr_y, ptr_b, ptr_new;
 static void ot_mouse(int x, int y, int buttons)
 {
     EnterCriticalSection(&lock);
-    ptr_x = x; ptr_y = y; ptr_b = buttons; ptr_new = 1;
+    ptr_x = x * 640 / frame_w; ptr_y = y * 640 / frame_w; ptr_b = buttons; ptr_new = 1;
     LeaveCriticalSection(&lock);
 }
 
@@ -94,7 +143,7 @@ static void ot_mute(int on)
  * never read back into the picture: it always starts plain. */
 void host_classic(void)
 {
-    g_present.scale = PRESENT_SHARP; g_present.look = 0;
+    g_present.scale = PRESENT_SHARP; g_present.look = 0; g_opt.sharp = g_opt.smooth = 0;
     present_ini_get("sound", "mute", "", player_mute, sizeof player_mute);
     present_title.section = "classic"; is_classic = 1;
 }
@@ -102,6 +151,7 @@ void host_classic(void)
 present_hooks present_title = {
     .name = "The Oregon Trail Deluxe", .section = "display", .scale = PRESENT_SHARP,
     .frame = ot_frame, .key = ot_key, .mute = ot_mute, .mouse = ot_mouse,
+    .menu = ot_menu, .command = ot_command,
 };
 #else
 #error "Windows only so far (the presenter has an SDL2 side: pcrecomp docs/PRESENT.md)"
@@ -126,14 +176,24 @@ static void wav_header(FILE *f, uint32_t frames)
 /* The game's own frame, as a BMP. */
 void host_snapshot(const char *path)
 {
-    vga_compose(frame, &fw, &fh);
+    static SharpPicture *sp; uint32_t *px = frame;
+    int w, h;
+    g_between = g_opt.smooth;
+    vga_compose(frame, &fw, &fh); w = fw; h = fh;
+    if (g_opt.shot_h && (sp || (sp = malloc(sizeof *sp))) && sharp_take(sp)) {
+        h = g_opt.shot_h; w = h * 4 / 3; px = malloc((size_t)w * h * 4);
+        if (!g_opt.sharp) { sp->n = 0; uint8_t *ix = malloc(640 * 480); vga_indices(ix, sp->pal); for (int i = 0; i < 640 * 480; i++) sp->px[i] = ix[i]; free(ix); }
+        sharp_draw(sp, px, w, h, 1);
+    }
+    g_between = 0;
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    uint32_t img = (uint32_t)(fw * fh * 4);
+    uint32_t img = (uint32_t)(w * h * 4);
     struct { uint32_t size, zero, off, hs; int32_t w, h; uint16_t planes, bpp; uint32_t comp, img, rest[4]; } b =
-        { 54 + img, 0, 54, 40, fw, -fh, 1, 32, 0, img, { 0 } };
-    fwrite("BM", 1, 2, f); fwrite(&b, 52, 1, f); fwrite(frame, 4, (size_t)fw * fh, f);
+        { 54 + img, 0, 54, 40, w, -h, 1, 32, 0, img, { 0 } };
+    fwrite("BM", 1, 2, f); fwrite(&b, 52, 1, f); fwrite(px, 4, (size_t)w * h, f);
     fclose(f);
+    if (px != frame) free(px);
 }
 
 /* --shot-at "ms:file,...": frames at fixed points in emulated time */
@@ -186,7 +246,11 @@ static void press(int sc, int down)
     kbd_scancode((uint8_t)((sc & 0x7F) | (down ? 0 : 0x80)));
 }
 
-static void point(int x, int y, int b) { mouse_abs((x + 0.5) / 640, (y + 0.5) / 480, b); }
+static void point(int x, int y, int b)
+{
+    if (g_opt.texts) fprintf(stderr, "[point] %d,%d %d\n", x, y, b);
+    mouse_abs((x + 0.5) / 640, (y + 0.5) / 480, b);
+}
 
 static void keys_parse(void)
 {
@@ -231,7 +295,8 @@ static void keys_due(void)
  *   mouse X Y BUTTONS      put the pointer there (1 left, 2 right)
  *   down KEY, up KEY       a key, by its name in key_by_name
  *   shot FILE.bmp          the frame now
- *   peek SEG OFF N         N bytes of memory (hex; SEG D is the game's data segment)
+ *   peek SEG OFF N         N bytes of memory (hex; SEG D is the game's data segment, S its stack)
+ *   hash                   the PC's whole memory and its picture, as one number: two runs that agree are the same game
  *   quit
  * Every string the game writes comes out as "text X Y string". */
 static uint64_t drive_to;
@@ -265,10 +330,17 @@ static void drive_due(void)
         else if (sscanf(l, "up %259s", a) == 1) press(key_by_name(a), 0);
         else if (sscanf(l, "shot %259[^\r\n]", a) == 1) host_snapshot(a);
         else if (sscanf(l, "peek %259s %x %d", a, &x, &b) == 3) {
-            unsigned seg = !strcmp(a, "D") ? LOAD_SEG + g_prog->dgroup : (unsigned)strtoul(a, NULL, 16);
+            unsigned seg = !strcmp(a, "D") ? LOAD_SEG + g_prog->dgroup : !strcmp(a, "S") ? g_cpu.ss : (unsigned)strtoul(a, NULL, 16);
             printf("peek ");
             for (int i = 0; i < b; i++) printf("%02X", g_cpu.mem[(seg * 16 + (unsigned)(x + i)) & 0xFFFFF]);
             printf("\n");
+        }
+        else if (!strncmp(l, "hash", 4)) {
+            uint64_t v = 0xCBF29CE484222325u;
+            for (uint32_t i = 0; i < 0x100000; i++) v = (v ^ g_cpu.mem[i]) * 0x100000001B3u;
+            vga_compose(frame, &fw, &fh);
+            for (int i = 0; i < fw * fh; i++) v = (v ^ frame[i]) * 0x100000001B3u;
+            printf("hash %016llX\n", (unsigned long long)v);
         }
         else if (!strncmp(l, "quit", 4)) { g_quit = 1; return; }
         else printf("what? %s", l);
@@ -341,6 +413,7 @@ void host_init(void)
     InitializeCriticalSection(&lock);
     keys_parse();
     ot_cnf();
+    if (!g_opt.headless) { sp_new = calloc(1, sizeof *sp_new); sp_ready = calloc(1, sizeof *sp_ready); sp_shown = calloc(1, sizeof *sp_shown); }
     if (g_opt.wav && (wav_out = fopen(g_opt.wav, "wb")) != NULL) wav_header(wav_out, 0);
     if (!g_opt.headless) { g_opt.mute |= g_present.muted; wave_open(); }
 }
@@ -364,8 +437,13 @@ void host_frame(void)
     if (g_quit || (g_opt.seconds > 0 && now >= (uint64_t)(g_opt.seconds * PIT_HZ))) host_quit();
     if (g_opt.headless || f == last) return;
     last = f;                                 /* once per refresh, right after its retrace */
+    g_between = g_opt.smooth;
     vga_compose(frame, &fw, &fh);
+    int sharp = g_opt.sharp && sharp_take(sp_new);
+    g_between = 0;
     EnterCriticalSection(&lock);
+    sp_ok = sharp;
+    if (sharp) memcpy(sp_ready, sp_new, SP_SIZE(sp_new));
     memcpy(ready, frame, (size_t)fw * fh * 4);
     rw = fw; rh = fh;
     LeaveCriticalSection(&lock);
@@ -373,6 +451,7 @@ void host_frame(void)
 
 void host_shutdown(void)
 {
+    char t[120]; sharp_note(t, sizeof t); fprintf(stderr, "[letters] %s\n", t);
     if (wav_out) { wav_header(wav_out, (uint32_t)wav_samples); fclose(wav_out); wav_out = NULL; }
     if (wout) { waveOutReset(wout); waveOutClose(wout); }
 }

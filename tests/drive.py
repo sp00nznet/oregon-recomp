@@ -104,6 +104,9 @@ class Game:
     def word(self, off):
         return int.from_bytes(self.peek(off, 2), 'little', signed=True)
 
+    def hash(self):
+        return self.do('hash').split()[1]
+
     def quit(self):
         try:
             self.p.stdin.write('quit\n')

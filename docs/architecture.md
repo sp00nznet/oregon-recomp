@@ -14,6 +14,7 @@ game/OREGON.EXE, the sound drivers --> tools/lift.py --> work/ot/gen/*.c --+
 | DOS, BIOS, VESA, mouse | INT 21h, 10h, 16h, 1Ah, 33h; files | [`src/dos.c`](../src/dos.c) |
 | Machine | Timer, CMOS clock, keyboard, interrupts, the calls the lifter can't resolve | [`src/machine.c`](../src/machine.c) |
 | VGA | Text, 640x480 in 16 colors, 640x480 in 256 (VESA 101h, 1 MB) | [`src/vga.c`](../src/vga.c) |
+| Sharp text, smooth trail | The two picture settings, off by default | [`src/sharp.c`](../src/sharp.c), [`src/smooth.c`](../src/smooth.c) |
 | Audio | OPL2 (ymfm), Sound Blaster DSP and DMA, PC speaker | [`src/audio.c`](../src/audio.c), [`src/opl.cpp`](../src/opl.cpp) |
 | Host | The presenter's hooks, saves, the scripted runs | [`src/host.c`](../src/host.c), [`src/main.c`](../src/main.c) |
 
@@ -44,6 +45,32 @@ game did, so the same script gives the same frames, and a run goes 10 to 13 time
 faster than real time. Two of the game's routines, the one reading its clock and
 the one asking for the next event, take 20 us of emulated time (`guest_clock`): the
 game waits by calling them, and without the charge it called them millions of times.
+
+## The picture settings
+
+Both only look at what the game draws; its memory, its picture and its time are the same with
+them on or off ([testing.md](testing.md)).
+
+**Sharp text.** Every letter goes through one routine of the GX library. `tools/lift.py` puts a call before and
+after it: the letter's bits are read from the game's font and what lies under it from the
+screen. The window's picture is then made at the window's own size: the game's picture without its letters,
+scaled as set, and the letters on top, from their own bitmaps with the stairs taken out of the curves
+(EPX three times over). Before each picture a letter's ink is looked for on the screen, so
+text that was wiped or covered needs no bookkeeping. Labels that are part of a drawing, such as those
+under the trail's icons, stay as drawn. The CRT scaling is a look of the 640x480 picture, so sharp text is off with it.
+
+**Smooth trail.** The ground at the foot of the trail view is one copy, 5 pixels further every 75 to 175 ms.
+The strip from before and after it gives the whole pixels in between.
+
+What was left out, and why:
+
+- *A wider trail, hunt or river.* Every screen is one 640x480 page. The trail view is a 262-pixel pane
+  with the icons, the map and the log around it; the hunting field and the river are single paintings
+  of just their size, and the animals enter at the field's edge. More width would mean painting scenery that
+  does not exist, and in the hunt more field to shoot at.
+- *A smooth hunt.* An animal steps about 16 to 24 pixels, ten times a second. A shot is tested against the animal's own
+  pixels where the game has it, so an animal drawn between two steps would not be where the bullet hits.
+- *A smooth wagon.* It is four drawings in one place; there is nothing between them. The mountains already move 1 pixel at a time.
 
 ## Sound
 

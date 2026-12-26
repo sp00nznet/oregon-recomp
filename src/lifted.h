@@ -22,6 +22,11 @@ void irq_window(CPU *cpu);                 /* sti */
 void guest_clock(void);                    /* the game reads its clock */
 void host_text(CPU *cpu);                  /* the game draws a string (HOOKS in tools/lift.py) */
 
+void glyph_before(CPU *cpu);               /* and one letter of it (sharp.c) */
+void glyph_after(CPU *cpu);
+void strip_before(CPU *cpu);               /* a picture copied to the screen (smooth.c) */
+void strip_after(CPU *cpu);
+
 uint8_t  port_in8(CPU *cpu, uint16_t port);
 uint16_t port_in16(CPU *cpu, uint16_t port);
 void     port_out8(CPU *cpu, uint16_t port, uint8_t v);

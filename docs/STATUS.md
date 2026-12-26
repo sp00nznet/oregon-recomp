@@ -16,14 +16,16 @@ pcrecomp's `main`.
 
 ## What was played
 
-By script ([testing.md](testing.md)), headless, with no missing function in any run:
+**By script only ([testing.md](testing.md)); nobody has sat down and played it by hand.** Headless, with no missing function in any run:
 
 - **To Oregon.** A party left Independence on April 1, 1848, was at The Dalles on September 25
   (1,839 miles), was saved there, loaded in a new process, and took the Barlow Toll Road to the
   Willamette Valley on October 6 with two people alive. 1,284 points, seventh
   on the List of Legends. The same save in 16 colors arrives too, with 1,289.
-- **Down the Columbia instead.** From that save the raft hits rocks, loses supplies and people, and is
-  destroyed; the script holds one course and has never brought it to the landing.
+- **Down the Columbia instead.** From that save the script steers the raft between the rocks, which it reads from the
+  game's memory. Of four rides one reached the landing ("Pulling up on shore...") and the Willamette Valley, after hitting two
+  rocks; the others hit more and lost the raft.
+- **Every occupation.** @@JOBS@@
 - **The other ending.** Most journeys end with "Everyone in your party has died", between 1,200 and
   1,800 miles, then the title and the List of Legends. One whole journey was played in 16 colors.
 
@@ -33,11 +35,13 @@ By script ([testing.md](testing.md)), headless, with no missing function in any 
 | Party and occupation, Matt's General Store, the month | Working, with the mouse and the keyboard |
 | Travel, map, weather, the log | Working |
 | Events: illness, death, theft, fire, lost trail, broken parts, found supplies | Seen in the journeys |
-| Rivers | Floated and seen to tip over; fording and the ferry offered, not tried by the script |
+| Rivers | Forded, floated and by ferry; fording 5.5 feet of water sank the wagon and drowned somebody |
 | Hunting | Squirrels, deer, buffalo, bears; shots, dry clicks, the 200 lb limit |
-| Trade, Talk, Guide, Status, Rations, Rest, Pace | Open and answer; no trade was made |
+| Trade | Offers taken and in the log: 10 bullets for a wagon wheel, a wheel for 98 bullets when one broke; "nobody here's got 10 bullets to spare" too |
+| Talk, Guide, Status, Rations, Rest, Pace | Open and answer |
 | Saving and loading | A saved game loaded in a new run shows the same Status page |
 | Export Trail Log | Writes `LOG1.TXT` to `saves\` |
+| Options: simulation speed, hunting time | Whole journeys at Slow and at Fast; 40-second hunts |
 | Options: help, credits, sound setup (`--configure`) | Open and draw correctly |
 | `--16` | A whole journey in 16 colors |
 
@@ -52,10 +56,19 @@ The music plays at the title, the landmarks and the funerals, not while the wago
 The 8x16 letters on the forms are drawn by us, not copied from a PC's ROM, so a pixel
 may differ from what a certain VGA card showed.
 
+## The window
+
+On a Windows test machine, with real keys and a pad made of software (`tests/testpad.c`): F11 fills the screen and goes back, F12
+goes round the five scalings, F10 opens the menu, the stick moves the pointer and A clicks, to the title's Travel
+the Trail and on to New Game.
+
+**Sharp text** and **Smooth trail** ([architecture.md](architecture.md)) are off by default. The same script, a new game with a hunt
+and the saved game from The Dalles, gives the same memory (all 1 MB) and the same 640x480 picture at each of its
+23 and 24 checks with them on and off. A whole journey with sharp text ends on the same day with the same score.
+With `--classic` both are off and the kept settings are not touched.
+
 ## Not done
 
-- The raft's landing has not been seen: every scripted ride ended in the river.
-- The script plays a banker who buys the same things each time.
-- A pad was not tried by hand.
-- Slower or faster simulation speeds, and whole journeys with the other occupations.
-- Thin leftovers of the trail screen's lines show at the bottom edge of the last page; whether the original has them too is not known.
+- Nobody has played it by hand, with a mouse or with a real pad.
+- Sharp text is off with the CRT scaling, and in windows no wider than 640.
+- Labels that are part of a drawing (under the trail's icons, on the map) stay as drawn.

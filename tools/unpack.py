@@ -3,8 +3,8 @@
 
     py -3 -I tools/unpack.py oregon-trail-deluxe.zip [game]
 
-Takes a folder with the installed game, or a .zip of one; a zip inside the
-zip is opened too. The lift is of version 3.0 for DOS (MECC, 1992): any other
+Takes a folder with the installed game, a .zip of one, or a folder holding
+that zip; a zip inside the zip is opened too. The lift is of version 3.0 for DOS (MECC, 1992): any other
 OREGON.EXE is refused.
 """
 import io
@@ -50,6 +50,16 @@ def from_dir(path):
         up = {n.upper(): os.path.join(d, n) for n in names}
         if 'OREGON.EXE' in up and 'OREGON.GXL' in up:
             return {n: open(p, 'rb').read() for n, p in up.items() if n in WANT}
+    for n in sorted(os.listdir(path)):                      # or the zip of it, as it was downloaded
+        p = os.path.join(path, n)
+        if n.lower().endswith('.zip') and zipfile.is_zipfile(p):
+            try:
+                files = from_zip(p)
+            except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as e:      # damaged, or with a password
+                print(f'unpack: skipping {n}: {e}')
+                continue
+            if 'OREGON.EXE' in files:
+                return files
     return {}
 
 

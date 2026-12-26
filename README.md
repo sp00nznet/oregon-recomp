@@ -19,17 +19,19 @@ recomp.
 
 ## Status
 
-**Early alpha: it plays, from Matt's store to Oregon.** Not released yet.
+**Early alpha: it plays, from Matt's store to Oregon.** Not released yet. It was tested by script and
+has **not been played by hand**: a program clicked through whole journeys, and the frames were looked at.
 
 | Area | State |
 |---|---|
 | Version | 3.0 for DOS, `OREGON.EXE` of 273,648 bytes |
 | Lift (`tools/lift.py`) | 1,661 functions, 105,072 instructions, none left out; 44 overlays, seven sound driver files |
-| Outfitting, travel, events, rivers, forks, hunting, resting | Working; whole journeys played by script, one of them to Oregon |
+| Outfitting, travel, events, rivers, the raft, forks, hunting, trading, resting | Working; whole journeys by script with every occupation, some to Oregon |
 | Saving, loading, trail log, List of Legends | Working, kept in `saves\` |
 | 256 colors, 16 colors | Both working |
 | Sound Blaster, AdLib, PC speaker | Music and effects working, each measured |
-| Pad | The stick is the mouse; not tried by hand |
+| Sharp text, smooth trail | Working, off by default |
+| Pad | The stick is the mouse; tested with a software pad, not a real one |
 | Linux, macOS | Not yet |
 
 What was tried and how: [docs/STATUS.md](docs/STATUS.md).
@@ -37,7 +39,7 @@ What was tried and how: [docs/STATUS.md](docs/STATUS.md).
 ## Getting Started
 
 You need **your own copy of The Oregon Trail Deluxe for DOS**, version 3.0: the folder
-with `OREGON.EXE` and `OREGON.GXL`, or a .zip of it (a zip inside a zip is fine).
+with `OREGON.EXE` and `OREGON.GXL`, a .zip of it (a zip inside a zip is fine), or the folder that .zip is in.
 Nothing from the game is in this repository or downloaded for you; everything is
 built on your machine from your copy.
 
@@ -66,14 +68,17 @@ Alt+E ends a journey, Alt+Q ends the game; the **Options** button in the game ha
 Saved games, the List of Legends and settings go to `saves\`; `game\` is only read.
 
 The window is the shared pcrecomp presenter's: F11 or Alt+Enter toggles fullscreen, F12
-changes the scaling, Ctrl+Shift+F10 or a right-click on the black bars opens its menu.
+changes the scaling, F10 or a right-click on the black bars opens its menu. **Sharp text**
+and **Smooth trail** are there too, both off until you tick them; they change the picture, never the game.
 
 ```
 build\Release\oregon.exe                      play
 build\Release\oregon.exe --16                 in 16 colors, the game's own -16
 build\Release\oregon.exe --sound adlib        or sb, speaker, none; kept
 build\Release\oregon.exe --configure          the game's own sound setup
-build\Release\oregon.exe --classic            the plain picture, whatever the settings say
+build\Release\oregon.exe --sharp-text 1       the letters at the window's own size
+build\Release\oregon.exe --smooth 1           the trail's ground moves between the game's steps
+build\Release\oregon.exe --classic            the plain picture, whatever the settings say; keeps them
 ```
 
 All options are at the top of [`src/main.c`](src/main.c).

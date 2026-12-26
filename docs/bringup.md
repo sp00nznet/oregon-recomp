@@ -54,6 +54,18 @@ one instruction at a time while it waits (`sti` ... `cli`), so an interrupt that
 delivered right at the `sti`; and it wants to see the card busy now and then
 while a sound plays.
 
+## Lines under the last page
+
+"Everyone in your party has died" has thin black lines along its bottom edge. They are the
+game's own: its code fills the page from 31,31 to 606,447, and the frame of the
+trail screen's lowest panes is on row 448, one below. Nothing else is drawn there, so they stay.
+
+## A name and nothing else
+
+Now and then the trail log has a line with only a name, "Jed". That is the game's own too. When somebody
+already ill gets worse there is a chance that they pull through. The game gives that its own event number (22h),
+and the routine that writes the log has words for 21h, 23h and 24h only.
+
 ## Effects, but no music
 
 MIDPAK took the tunes and never played a note: no key-on ever reached the OPL2. It

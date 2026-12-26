@@ -11,6 +11,8 @@ CPU g_cpu;
 Options g_opt;
 uint64_t host_us(void) { return 0; }
 void trace(const char *fmt, ...) { (void)fmt; }
+static int ptr_x, ptr_y;
+void mouse_where(int *x, int *y) { *x = ptr_x; *y = ptr_y; }
 static int loudest;
 void host_audio(const int16_t *s, int frames) { for (int i = 0; i < frames * 2; i++) if (abs(s[i]) > loudest) loudest = abs(s[i]); }
 static uint64_t clk;
@@ -79,11 +81,63 @@ static void test_sound(void)
     assert(sb_irq_pending());
 }
 
+/* The text layer: an L of color 9 on color 3, through the string routine's stack frame. */
+static void test_sharp(void)
+{
+    static SharpPicture p; static uint32_t big[1280 * 960];
+    CPU *c = &g_cpu;
+    #define PUT(off, v) mem_write16(c, c->ss, (uint16_t)(c->bp + (off)), (uint16_t)(v))
+    g_opt.headless = g_opt.sharp = 1;
+    vga_set_mode(0x101); vga_dac_set(9, 0, 63, 0); vga_dac_set(3, 63, 0, 0); vga_set_bank(0);
+    for (int i = 0; i < 640 * 40; i++) mem_write8(c, 0xA000, (uint16_t)i, 3);
+    c->ss = 0x3000; c->bp = 0x1000;
+    PUT(-0x78, 'L'); PUT(-0x3A, 32); PUT(-0x60, 0); PUT(-0x5E, 0x4000); PUT(-0x50, 8); PUT(-0x48, 0); PUT(-0x28, 0); PUT(-0x2A, 9); PUT(-0x2E, 0x20);
+    PUT(8, 100); PUT(6, 20);
+    mem_write16(c, 0x4000, 0xA8, 0); mem_write16(c, 0x4000, 0xAA, 0x5000); mem_write16(c, 0x5000, ('L' - 32) * 2, 6);
+    mem_write16(c, 0x4000, 0xA4, 0x100); mem_write16(c, 0x4000, 0xA6, 0x5000); mem_write16(c, 0x5000, 0x100 + ('L' - 32) * 2, 3);   /* its bits start at 3 */
+    mem_write16(c, 0x4000, 0x38, 2); mem_write16(c, 0x4000, 0x3C, 0x200); mem_write16(c, 0x4000, 0x3E, 0x5000);
+    for (int y = 0; y < 8; y++) mem_write8(c, 0x5000, (uint16_t)(0x200 + y * 2), y > 5 ? 0x1F : 0x18), mem_write8(c, 0x5000, (uint16_t)(0x201 + y * 2), y > 5 ? 0x80 : 0);
+    glyph_before(c);
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 6; x++) if (x < 2 || y > 5) mem_write8(c, 0xA000, (uint16_t)((20 + y) * 640 + 100 + x), 9);
+    glyph_after(c);
+    assert(sharp_take(&p) && p.n == 1 && p.px[20 * 640 + 100] == 3);              /* the picture under it is without it */
+    sharp_draw(&p, big, 1280, 960, 0);
+    assert(big[45 * 1280 + 201] == 0xFF00FF00u && big[45 * 1280 + 207] == 0xFFFF0000u);
+    mem_write8(c, 0xA000, 20 * 640 + 100, 7);
+    assert(sharp_take(&p) && p.n == 0);                                           /* something else is there now */
+    ptr_x = 100; ptr_y = 20;                                                      /* or it is the pointer */
+    assert(sharp_take(&p) && p.n == 1 && p.px[20 * 640 + 100] == (0x100 | 7) && p.px[21 * 640 + 100] == 3);
+    for (int i = 0; i < 640 * 40; i++) mem_write8(c, 0xA000, (uint16_t)i, 3);     /* wiped */
+    ptr_x = 0; sharp_take(&p);
+    assert(sharp_take(&p) && p.n == 0);
+}
+
+/* The trail's ground: copied 5 pixels on, shown 2 of them after two fifths of the time, and the picture itself left alone. */
+static void test_smooth(void)
+{
+    static uint8_t ix[640 * 480]; uint32_t pal[256]; CPU *c = &g_cpu;
+    #define STRIP(at) do { vga_set_bank(64); for (int x = 0; x < 262; x++) for (int y = 105; y < 111; y++) \
+        mem_write8(c, 0xA000, (uint16_t)(y * 640 + 116 + x - 65536), (uint8_t)((x + (at)) % 200)); } while (0)
+    c->sp = 0x800;
+    int a[] = { 0, 110, 377, 105, 116, 0, 100 };
+    for (int i = 0; i < 7; i++) mem_write16(c, c->ss, (uint16_t)(c->sp + 4 + i * 2), (uint16_t)a[i]);
+    clk += (uint64_t)PIT_HZ; strip_before(c); STRIP(100); strip_after(c);
+    mem_write16(c, c->ss, (uint16_t)(c->sp + 0x10), 95);
+    clk += 100000; strip_before(c); STRIP(95); strip_after(c);
+    clk += 45000;
+    assert(vga_indices(ix, pal) && ix[105 * 640 + 116] == 95);
+    g_between = 1;
+    assert(vga_indices(ix, pal) && ix[105 * 640 + 116] == 98 && ix[105 * 640 + 126] == 108);
+    g_between = 0;
+}
+
 int main(void)
 {
     assert(cpu_alloc_mem(&g_cpu) == 0);
     test_vga();
     test_sound();
+    test_sharp();
+    test_smooth();
     puts("selftest: ok");
     return 0;
 }

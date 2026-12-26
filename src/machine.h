@@ -37,6 +37,9 @@ typedef struct {
     char args[126];           /* --args: the game's own command line */
     int trace;                /* RECOMP_TRACE-ish logging of DOS calls */
     int every; const char *everydir;      /* --shot-every */
+    int sharp;                /* --sharp-text: sharp.c */
+    int smooth;               /* --smooth: smooth.c */
+    int shot_h;               /* --shot-height: screenshots as the window would show them, this high */
     int realtime;             /* headless, but on the wall clock */
 } Options;
 extern Options g_opt;
@@ -55,6 +58,7 @@ int  bios_builtin(CPU *cpu, unsigned num);   /* the BIOS/DOS behind an unhooked 
 void bios_key_push(uint8_t scan, uint8_t ascii);
 /* the mouse (INT 33h): the pointer's place in the picture, 0..1 each way, and its buttons */
 void mouse_abs(double fx, double fy, int buttons);
+void mouse_where(int *x, int *y);
 void mouse_deliver(CPU *cpu);         /* the driver's interrupt: the game's own handler, if anything happened */
 
 /* machine.c: PIC, PIT, keyboard controller, speaker, IRQ delivery */
@@ -83,6 +87,24 @@ void vga_attr_set(int i, uint8_t v);
 uint8_t vga_attr_get(int i);
 void vga_dac_get(int i, uint8_t *r, uint8_t *g, uint8_t *b);
 void vga_compose(uint32_t *out, int *w, int *h);
+int  vga_indices(uint8_t *out, uint32_t pal[256]);
+uint8_t vga_pixel(int x, int y);
+
+/* sharp.c: the game's letters drawn again at the window's size */
+typedef struct { int16_t x, y, shape; uint8_t fg; } SharpGlyph;
+#define SHARP_MAX 3000
+typedef struct {
+    uint16_t px[640 * 480];           /* the picture without its letters; 100h: something is over a letter here */
+    uint32_t pal[256];
+    int n; SharpGlyph g[SHARP_MAX];
+} SharpPicture;
+int  sharp_take(SharpPicture *p);                                    /* the game's thread; 0: no such picture now */
+void sharp_draw(const SharpPicture *p, uint32_t *out, int w, int h, int smooth);   /* 0 nearest, 1 sharp-bilinear, 2 bilinear */
+
+/* smooth.c: the trail's ground between the game's steps */
+extern int g_between;
+void smooth_apply(uint8_t *idx);
+void sharp_note(char *t, int n);                                     /* how many letters it has seen, for the log */
 extern int g_recomp_tick_budget;
 
 /* audio.c: OPL2 (opl.cpp), Sound Blaster DSP + 8237 DMA, PC speaker */
@@ -102,4 +124,5 @@ void host_audio(const int16_t *stereo, int frames);
 void host_shutdown(void);
 void host_pad(void);
 void host_classic(void);
+void host_settings(void);             /* ours, from the presenter's ini */
 #define AUDIO_RATE 49716              /* the OPL2's own rate: 3.579545 MHz / 72 */

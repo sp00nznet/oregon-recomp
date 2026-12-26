@@ -9,8 +9,8 @@
 # Everything it does goes to setup.log. Nothing of the game is downloaded: it
 # comes from your copy.
 #
-#   -Game <path>        skip the question: the game's folder, or a .zip of it
-#                       (a zip inside a zip is fine; -GameDir works too)
+#   -Game <path>        skip the question: the game's folder, a .zip of it, or the folder
+#                       that zip is in (a zip inside a zip is fine; -GameDir works too)
 #   -Yes                answer yes to every install question
 #
 # The toolkit is ..\pcrecomp, branch main (PCRECOMP_HOME overrides it). Under recomp-launcher
@@ -116,6 +116,14 @@ if (-not (Test-Path (Join-Path $Toolkit 'tools\lift\lift16.py'))) {
   if (-not (Ask "  Download pcrecomp now (git, about 20 MB)?")) { Fail "pcrecomp is required at $Toolkit." }
   Run "Cloning pcrecomp" @('git', 'clone', '--depth', '1', '-b', 'main', 'https://github.com/sp00nznet/pcrecomp', $Toolkit)
 }
+# An older checkout can build a game that differs from the tested one, so it is refused here:
+# the newest thing this needs is looked for, since a shallow clone has no history to ask.
+foreach ($c in @(@('tools\lift\lift16.py', 'DIV0_RETRY_FN'), @('runtime\present\present.h', 'present_pad_read_n'))) {
+  $f = Join-Path $Toolkit $c[0]
+  if (-not (Test-Path $f) -or -not (Select-String -Path $f -Pattern $c[1] -SimpleMatch -Quiet)) {
+    Fail "the pcrecomp at $Toolkit is too old for this (it must be main from 2026-12-23 or later). Update it (git -C `"$Toolkit`" pull), or move it away and Setup fetches a new one."
+  }
+}
 Say "  pcrecomp: $Toolkit"
 
 function Find-VS {
@@ -139,7 +147,7 @@ if ((Test-Path 'game\OREGON.EXE') -and (Test-Path 'game\OREGON.GXL') -and (Test-
   $Game = $Game.Trim('"', ' ')
   if (-not $Game -and $Yes) { Fail "No game given. Name its folder or .zip with -Game." }
   while (-not $Game) {
-    $Game = (Read-Host "  Where is The Oregon Trail Deluxe? Its folder (the one with OREGON.EXE), or a .zip of it").Trim('"', ' ')
+    $Game = (Read-Host "  Where is The Oregon Trail Deluxe? Its folder (the one with OREGON.EXE), a .zip of it, or the folder that zip is in").Trim('"', ' ')
   }
   if (-not (Test-Path $Game)) { Fail "$Game is not there." }
   Run "Unpacking" ($pyargs + @('-I', 'tools\unpack.py', $Game))

@@ -214,6 +214,48 @@ static inline uint32_t rgb(int i)
          | ((uint32_t)(dac[i][1] * 255 / 63) << 8) | (uint32_t)(dac[i][2] * 255 / 63);
 }
 
+/* A 640x480 picture as the game drew it, a color number a pixel, and what the numbers look
+ * like; 0 on the text screen. */
+static int indices(uint8_t *out, uint32_t pal[256])
+{
+    if (mode == 3 || mode == 0x13) return 0;
+    unsigned start = (unsigned)crtc[0x0C] << 8 | crtc[0x0D];
+    memset(pal, 0, 256 * sizeof *pal);
+    if (chain4) {
+        for (int i = 0; i < 256; i++) pal[i] = rgb(i);
+        unsigned row = crtc[0x13] * 8u;
+        for (unsigned y = 0; y < 480; y++) for (unsigned x = 0; x < 640; x++)
+            *out++ = vram[(start * 4 + y * row + x) & (sizeof vram - 1)];
+        return 1;
+    }
+    for (int i = 0; i < 16; i++)                     /* the palette registers, then the DAC */
+        pal[i] = rgb((attr[0x10] & 0x80 ? (attr[i] & 0x0F) | (attr[0x14] & 0x0F) << 4 : (attr[i] & 0x3F) | (attr[0x14] & 0x0C) << 4));
+    unsigned row = crtc[0x13] * 2u;
+    for (unsigned y = 0; y < 480; y++) for (unsigned x = 0; x < 80; x++) {
+        const uint8_t *p = &vram[((start + y * row + x) & 0xFFFF) * 4];
+        for (int b = 7; b >= 0; b--)
+            *out++ = (uint8_t)((p[0] >> b & 1) | (p[1] >> b & 1) << 1 | (p[2] >> b & 1) << 2 | (p[3] >> b & 1) << 3);
+    }
+    return 1;
+}
+
+int vga_indices(uint8_t *out, uint32_t pal[256])
+{
+    int ok = indices(out, pal);
+    if (ok && g_between) smooth_apply(out);
+    return ok;
+}
+
+/* One pixel of it: what the text layer looks at around each letter. */
+uint8_t vga_pixel(int x, int y)
+{
+    unsigned start = (unsigned)crtc[0x0C] << 8 | crtc[0x0D];
+    if (chain4) return vram[(start * 4 + y * crtc[0x13] * 8u + x) & (sizeof vram - 1)];
+    const uint8_t *p = &vram[((start + y * crtc[0x13] * 2u + x / 8) & 0xFFFF) * 4];
+    int b = 7 - (x & 7);
+    return (uint8_t)((p[0] >> b & 1) | (p[1] >> b & 1) << 1 | (p[2] >> b & 1) << 2 | (p[3] >> b & 1) << 3);
+}
+
 /* What the monitor shows right now, as 0xAARRGGBB: 640x480, or 640x400 of text
  * (the monitor makes that as high). */
 void vga_compose(uint32_t *out, int *w, int *h)
@@ -245,20 +287,8 @@ void vga_compose(uint32_t *out, int *w, int *h)
         return;
     }
     *w = 640; *h = 480;
+    static uint8_t idx[640 * 480];
     uint32_t pal[256];
-    if (chain4) {
-        for (int i = 0; i < 256; i++) pal[i] = rgb(i);
-        unsigned row = crtc[0x13] * 8u;
-        for (unsigned y = 0; y < 480; y++) for (unsigned x = 0; x < 640; x++)
-            *out++ = pal[vram[(start * 4 + y * row + x) & (sizeof vram - 1)]];
-        return;
-    }
-    for (int i = 0; i < 16; i++)                     /* the palette registers, then the DAC */
-        pal[i] = rgb((attr[0x10] & 0x80 ? (attr[i] & 0x0F) | (attr[0x14] & 0x0F) << 4 : (attr[i] & 0x3F) | (attr[0x14] & 0x0C) << 4));
-    unsigned row = crtc[0x13] * 2u;
-    for (unsigned y = 0; y < 480; y++) for (unsigned x = 0; x < 80; x++) {
-        const uint8_t *p = &vram[((start + y * row + x) & 0xFFFF) * 4];
-        for (int b = 7; b >= 0; b--)
-            *out++ = pal[(p[0] >> b & 1) | (p[1] >> b & 1) << 1 | (p[2] >> b & 1) << 2 | (p[3] >> b & 1) << 3];
-    }
+    vga_indices(idx, pal);
+    for (int i = 0; i < 640 * 480; i++) out[i] = pal[idx[i]];
 }

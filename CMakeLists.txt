@@ -39,7 +39,7 @@ target_include_directories(ymfm PUBLIC third_party/ymfm)
 
 if(EXISTS "${CMAKE_SOURCE_DIR}/work/ot/gen/files.cmake")
     include(work/ot/gen/files.cmake)
-    add_executable(oregon src/main.c src/machine.c src/dos.c src/vga.c src/audio.c src/host.c src/opl.cpp
+    add_executable(oregon src/main.c src/machine.c src/dos.c src/vga.c src/audio.c src/host.c src/sharp.c src/smooth.c src/opl.cpp
                    ${lifted})
     target_include_directories(oregon PRIVATE src "${PCRECOMP_HOME}/runtime")
     target_link_libraries(oregon PRIVATE ymfm winmm)
@@ -54,6 +54,6 @@ else()
 endif()
 
 # The hardware models on their own, no game data needed: what CI runs.
-add_executable(selftest tests/selftest.c src/vga.c src/audio.c src/opl.cpp)
+add_executable(selftest tests/selftest.c src/vga.c src/sharp.c src/smooth.c src/audio.c src/opl.cpp)
 target_include_directories(selftest PRIVATE src "${PCRECOMP_HOME}/runtime")
 target_link_libraries(selftest PRIVATE ymfm)

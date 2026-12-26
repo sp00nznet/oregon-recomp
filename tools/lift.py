@@ -57,6 +57,8 @@ CHUNK = 30          # functions per generated .c file: MSVC is slow on huge TUs
 # Host calls around game routines (src/lifted.h): before, after.
 HOOKS = {
     'ot_17C31': ('host_text(cpu);', ''),        # a string drawn at x,y: what a script waits for
+    'ot_15D68': ('glyph_before(cpu);', 'glyph_after(cpu);'),        # one letter of it, bp still the caller's
+    'ot_0A52E': ('strip_before(cpu);', 'strip_after(cpu);'),        # a picture copied to the screen: the trail's ground among them
     'ot_0555E': ('guest_clock();', ''),         # the game's clock: the timer and the BIOS tick count
     'ot_10924': ('guest_clock();', ''),         # GX: is there an event?
 }

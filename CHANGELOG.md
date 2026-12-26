@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.0] - 2026-12-26
 
 - `OREGON.EXE` 3.0, its 44 overlays and seven sound driver files lifted to C from the
   player's own copy.

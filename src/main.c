@@ -141,6 +141,7 @@ int main(int argc, char **argv)
 {
     const char *m = getenv("PCRECOMP_MUTE");
     int classic = 0;
+    setvbuf(stderr, NULL, _IONBF, 0);            /* into a file it came in blocks, and a crash lost the last one */
     g_opt.datadir = "game"; g_opt.savedir = "saves";
     if (m && *m && *m != '0') g_opt.mute = 1;
     present_load_settings();

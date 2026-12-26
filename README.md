@@ -103,7 +103,7 @@ All from the recompiled game's own frames.
 | ![Title](docs/screenshots/title.png) | ![Matt's General Store](docs/screenshots/store.png) |
 | ![Crossing the Kansas River](docs/screenshots/river.png) | ![Hunting](docs/screenshots/hunt.png) |
 | ![A funeral on the trail](docs/screenshots/funeral.png) | ![The Willamette Valley](docs/screenshots/oregon.png) |
-| ![The same in 16 colors](docs/screenshots/16.png) | |
+| ![The same in 16 colors](docs/screenshots/16.png) | ![Sharp text, in a window 1080 pixels high](docs/screenshots/sharp.png) |
 
 ## License
 

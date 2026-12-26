@@ -3,6 +3,7 @@ machine's own desktop (never one somebody is using: it takes the keyboard and th
 
     py -3 wintest.py --exe oregon.exe --out work/win [extra game options]
 
+Start it without an oregon.ini beside the exe: CRT scaling is too slow to steer in on a machine with no GPU.
 Put tests/testpad.c, built as xinput1_4.dll, beside the exe: it is a pad fed from pad.txt.
 The pad's stick steers the pointer to Travel the Trail and to New Game and its A button clicks
 them; Start confirms. F10's menu must have our two items, F12 must go round the scalings, F11 fill the screen and go back.
@@ -46,6 +47,7 @@ def main():
             fg, me = u.GetWindowThreadProcessId(W.HWND(u.GetForegroundWindow()), None), ctypes.windll.kernel32.GetCurrentThreadId()
             u.AttachThreadInput(me, fg, 1); u.BringWindowToTop(W.HWND(h)); u.SetForegroundWindow(W.HWND(h)); u.AttachThreadInput(me, fg, 0)
             time.sleep(.3)
+        if p.poll() is not None: raise SystemExit(f'the game has ended ({p.returncode})')
         if not h or u.GetForegroundWindow() != h: raise SystemExit('the game window is not in front: no input sent')
         return h
     def key(vk):
@@ -57,16 +59,20 @@ def main():
     def at():
         m = re.findall(r'\[point\] (-?\d+),(-?\d+)', text())
         return tuple(map(int, m[-1])) if m else None
+    def push(ms, lx, ly):                          # and wait until the game has had all of it: a slow machine lags
+        n = text().count('[point]'); pad(0, ms, lx, ly); until(lambda: text().count('[point]') > n, 3)
+        while True:
+            n = text().count('[point]'); time.sleep(.3)
+            if text().count('[point]') == n: return
     def steer(x, y):
         for _ in range(80):
             front(); q = at()
-            while time.sleep(.25) or at() != q: q = at()                   # a slow machine is still catching up
-            if not q: pad(0, 60, 60, 60); continue
+            if not q: push(60, 60, 60); continue
             dx, dy = x - q[0], y - q[1]
             if abs(dx) < 12 and abs(dy) < 12: return True
             lim = lambda d: 0 if abs(d) < 8 else (1 if d > 0 else -1) * (100 if abs(d) > 90 else 50)
-            pad(0, 100 if max(abs(dx), abs(dy)) > 90 else 40, lim(dx), -lim(dy))                # a stick's up is positive
-        return False
+            push(100 if max(abs(dx), abs(dy)) > 90 else 40, lim(dx), -lim(dy))                # a stick's up is positive
+        print('     pointer at', at(), 'not', (x, y)); return False
     def rect():
         r = W.RECT(); u.GetWindowRect(W.HWND(window(p.pid)), ctypes.byref(r)); return r.left, r.top, r.right, r.bottom
     try:

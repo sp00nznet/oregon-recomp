@@ -65,7 +65,7 @@ the Trail and on to New Game.
 
 **Sharp text** and **Smooth trail** ([architecture.md](architecture.md)) are off by default. The same script, a new game with a hunt
 and the saved game from The Dalles, gives the same memory (all 1 MB) and the same 640x480 picture at each of its
-23 and 24 checks with them on and off. A whole journey to Oregon with sharp text writes the same 6,758 lines as without.
+23 and 24 checks without them, with each alone and with both. A whole journey to Oregon with sharp text writes the same 6,758 lines as without.
 With `--classic` both are off and the kept settings are not touched.
 
 ## Not done

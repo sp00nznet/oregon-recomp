@@ -65,6 +65,7 @@ static void test_vga(void)
 static void test_sound(void)
 {
     audio_init();
+    audio_advance(clk);                                           /* up to now, before the card starts */
     /* the Sound Blaster answers a reset with AAh and plays a block by DMA, then its interrupt */
     out(0x226, 1); out(0x226, 0);
     assert(in(0x22A) == 0xAA);

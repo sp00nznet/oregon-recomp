@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased
+
+- `OREGON.EXE` 3.0, its 44 overlays and seven sound driver files lifted to C from the
+  player's own copy.
+- 256 colors (VESA) and the game's own 16-color mode (`--16`).
+- Whole journeys by script: outfitting, events, rivers, forks, hunting, resting.
+- Saving, loading, exported trail logs and the List of Legends, all in `saves/`.
+- Music and effects on the Sound Blaster, AdLib and PC speaker.
+- `Setup.cmd` takes a folder or a .zip of the game.
+- Fixed: the wagon stopped for good at the second sound (the sound card was on the wrong interrupt).
+- Fixed: no music (MIDPAK runs it from the CMOS clock).

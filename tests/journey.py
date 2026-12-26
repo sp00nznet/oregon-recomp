@@ -42,7 +42,7 @@ def hunt(g, aims=((200, 150), (300, 170), (420, 160), (500, 200), (120, 200), (3
     g.click(*OK); g.run(1000); g.shot('after')
 
 
-def rest(g, days=5):
+def rest(g, days=3):
     g.click(*REST); g.run(500); g.type(str(days)); g.key('ENTER', 1500 + 1500 * days)
 
 
@@ -61,7 +61,17 @@ def over(g):
         print('   over:', g.screen()[-200:])
 
 
-def travel(g, days=900, hungry=600):
+def raft(g):
+    """Down the Columbia: ponytail: no steering yet, only what comes."""
+    for i in range(24):
+        g.clear(); g.run(4000); g.shot('raft'); print(f'{g.ms:.0f} raft:', g.screen()[-160:])
+        if 'Everyone in your party' in g.screen() or 'Willamette' in g.screen():
+            return over(g)
+        if i == 1:
+            g.click(*OK)
+
+
+def travel(g, days=900, hungry=250):
     """Goes on until the journey is over; what every halt was."""
     still, halts, unknown, food, rested = 0, 0, 0, 9999, 0
     g.clear(); g.click(*CONT)
@@ -71,9 +81,9 @@ def travel(g, days=900, hungry=600):
         if 'Everyone in your party' in s or 'Willamette' in s:
             return over(g)
         food = pounds(s, food)
-        if ('Moving' in s or 'Delayed' in s) and 'Stopped' not in s:
+        if any(w in s for w in ('Moving', 'Delayed', 'Resting')) and 'Stopped' not in s:
             still = 0
-            if 'Poor' in s and food > 150 and g.ms > rested + 15000:
+            if 'Very Poor' in s and food > 100 and g.ms > rested + 15000:
                 g.click(*CONT); g.run(500); rest(g); rested = g.ms; g.clear(); g.click(*CONT)
             continue
         still += 1
@@ -89,7 +99,11 @@ def travel(g, days=900, hungry=600):
             g.click(*OK); g.run(500); g.click(*CONT)
         elif 'Which way' in s or 'trail divides' in s:
             print(f'{g.ms:.0f} fork:', s[-160:])
-            g.shot('fork'); g.click(147, 178 if 'Raft' in s else 123); g.run(1500); g.click(*OK); g.click(*CONT)
+            g.shot('fork'); g.click(147, 178)           # the short ways, and the raft
+            g.run(1500)
+            if 'Raft' in s:
+                return raft(g)
+            g.click(*OK); g.click(*CONT)
         elif 'Moving' in s:
             print(f'{g.ms:.0f} on again:', s[:100])
             unknown = 0

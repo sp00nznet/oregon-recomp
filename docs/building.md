@@ -17,14 +17,18 @@ Visual Studio 2022 (or its Build Tools) with *Desktop development with C++*.
 3. **Lift** (under a minute):
    ```
    > py tools\lift.py
-@@LIFT@@
+     overlays: 44 placed resident, 115918 bytes, 241 entries
+     blobs: SBLASTER.COM (3 entries) at 10000, ADLIB.COM (3 entries) at 11000, ...
+   OREGON.EXE: DGROUP 1AB5, 177 code segments, 1661 functions, 105072 instructions lifted, 500 stored code pointers, 129 extra entries, 56 switch tables
+     257 self-modified code bytes
+     -> ...\work\ot\gen (56 files, 56 changed)
    ```
 4. **Build** (a few minutes) and check the hardware models:
    ```
    > cmake -B build -G "Visual Studio 17 2022" -A Win32 -DPCRECOMP_HOME=..\pcrecomp
    > cmake --build build --config Release -- -m
    > build\Release\selftest.exe
-   selftest: all passed
+   selftest: ok
    ```
 5. **Play**, from this folder:
    ```

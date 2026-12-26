@@ -364,7 +364,7 @@ def discover(im, extra):
                 # `mov word cs:[x], offset`: a blob's routine pointer, called later
                 # through cs:[x] (the Origin drivers' state machines)
                 v = ins.op2.disp & 0xFFFF
-                # (in the programs too: the huge memmove picks its normaliser and its
+                # (in the programs too: the huge memmove picks its normalizer and its
                 # copy loop so; there the byte before must end a routine)
                 code = im.code(cs)[cs * 16:cs * 16 + 0x10000]
                 ok = 0 < v < len(code) and (cs in im.blobs or code[v - 1] in (0xC3, 0xCB, 0xCF))

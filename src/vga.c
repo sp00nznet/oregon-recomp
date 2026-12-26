@@ -2,17 +2,17 @@
  * vga.c - the display The Oregon Trail Deluxe draws on, through the Genus GX library.
  *
  * Two pictures, both 640x480. With 512 KB on the card and a VESA BIOS the game
- * asks for mode 101h, 256 colours, one byte a pixel through a 64 KB window at A000
+ * asks for mode 101h, 256 colors, one byte a pixel through a 64 KB window at A000
  * that INT 10h/4F05h moves. With -16, or without VESA, it is BIOS mode 12h: 16
- * colours in four bit planes behind one address, with the latches, write modes and
+ * colors in four bit planes behind one address, with the latches, write modes and
  * bit mask of the graphics controller.
  *
- * VRAM is stored interleaved, vram[offset*4 + plane]; in 256 colours it is plain bytes.
+ * VRAM is stored interleaved, vram[offset*4 + plane]; in 256 colors it is plain bytes.
  */
 #include "machine.h"
 
 static uint8_t vram[0x100000];          /* 1 MB, as a VESA card of 1992 had */
-static uint32_t bank;                    /* where the window at A000 is, in 256 colours */
+static uint32_t bank;                    /* where the window at A000 is, in 256 colors */
 static uint8_t latch[4];
 static uint8_t seq[8], gc[16], crtc[32], attr[32];
 static uint8_t seq_i, gc_i, crtc_i, attr_i, attr_flip;
@@ -25,8 +25,8 @@ uint8_t *vga_text_mem(void) { return g_cpu.mem + 0xB8000; }
 
 static inline int chained(void) { return (seq[4] & 8) != 0; }
 
-/* What the BIOS leaves in the DAC: the 64 EGA colours for text and 16 colours, or
- * the 16 with greys behind them for 256 (the game sets every one it uses). */
+/* What the BIOS leaves in the DAC: the 64 EGA colors for text and 16 colors, or
+ * the 16 with grays behind them for 256 (the game sets every one it uses). */
 static void default_palette(void)
 {
     memset(dac, 0, sizeof dac);
@@ -126,7 +126,7 @@ int recomp_mem_read8(CPU *cpu, uint32_t a, uint8_t *out)
     if (chain4) { *out = vram[(bank + off) & (sizeof vram - 1)]; return 1; }
     uint8_t *p = &vram[off * 4];
     latch[0] = p[0]; latch[1] = p[1]; latch[2] = p[2]; latch[3] = p[3];
-    if (gc[5] & 8) {                                   /* read mode 1: colour compare */
+    if (gc[5] & 8) {                                   /* read mode 1: color compare */
         uint8_t m = 0xFF;                              /* bits where every cared-about plane matched */
         for (int i = 0; i < 4; i++)
             if (gc[7] & (1 << i)) m &= (uint8_t)~(latch[i] ^ ((gc[2] & (1 << i)) ? 0xFF : 0));

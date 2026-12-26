@@ -339,7 +339,7 @@ void dos_boot(CPU *cpu, const Program *p)
         m[i * 4 + 2] = STUB_SEG & 0xFF; m[i * 4 + 3] = STUB_SEG >> 8;
     }
     /* BIOS data area */
-    m[0x410] = 0x63; m[0x411] = 0x00;                  /* VGA colour, 1 floppy, no FPU bit needed */
+    m[0x410] = 0x63; m[0x411] = 0x00;                  /* VGA color, 1 floppy, no FPU bit needed */
     m[0x413] = 640 & 0xFF; m[0x414] = 640 >> 8;
     *bda(0x1A) = *bda(0x1C) = *bda(0x80) = 0x1E; *bda(0x82) = 0x3E;
     m[0x44A] = 80; m[0x463] = 0xD4; m[0x464] = 0x03; m[0x484] = 24;
@@ -638,7 +638,7 @@ static void vesa(CPU *c)
     case 0x01:
         if ((c->cx & 0x3FFF) != 0x101) { ok = 0; break; }
         memset(p, 0, 256);
-        PW(0, 0x1B); p[2] = 7; p[3] = 0;                          /* supported, colour, graphics; window A */
+        PW(0, 0x1B); p[2] = 7; p[3] = 0;                          /* supported, color, graphics; window A */
         PW(4, 64); PW(6, 64); PW(8, 0xA000); PW(10, 0);
         PW(12, 0x120); PW(14, STUB_SEG);                          /* the window routine: vesa_window */
         PW(16, 640); PW(18, 640); PW(20, 480); p[22] = 8; p[23] = 16; p[24] = 1; p[25] = 8; p[26] = 1; p[27] = 4; p[29] = 2; p[30] = 1;
@@ -715,7 +715,7 @@ void bios_int10(CPU *c)
         }
         break;
     case 0x12: if (c->bl == 0x10) { c->bh = 0; c->bl = 3; c->cx = 0x0009; } break;
-    case 0x1A: if (c->al == 0) { c->al = 0x1A; c->bx = 0x0008; } break;   /* VGA, colour */
+    case 0x1A: if (c->al == 0) { c->al = 0x1A; c->bx = 0x0008; } break;   /* VGA, color */
     default: trace("[bios] INT 10h AH=%02X\n", c->ah);
     }
 }

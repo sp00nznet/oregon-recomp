@@ -1,6 +1,6 @@
 /*
  * selftest.c - the runtime's hardware models, checked without any game data,
- * so it runs anywhere. One assert per behaviour the game is known to depend on.
+ * so it runs anywhere. One assert per behavior the game is known to depend on.
  */
 #undef NDEBUG                     /* the asserts ARE the test, in every build */
 #include "machine.h"
@@ -29,12 +29,12 @@ static void test_vga(void)
 
     /* mode 12h: the Map Mask picks planes, the leftmost pixel is bit 7 */
     vga_set_mode(0x12);
-    out(0x3C4, 2); out(0x3C5, 4);                  /* plane 2: colour 4, red */
+    out(0x3C4, 2); out(0x3C5, 4);                  /* plane 2: color 4, red */
     mem_write8(&g_cpu, 0xA000, 80, 0x80);          /* row 1, pixel 0 */
     vga_compose(frame, &w, &h);
     assert(w == 640 && h == 480 && frame[640] == 0xFFAA0000u && frame[641] == 0xFF000000u);
 
-    /* write mode 2 with a bit mask: colour 15 into one pixel, the others from the latches */
+    /* write mode 2 with a bit mask: color 15 into one pixel, the others from the latches */
     out(0x3C5, 0x0F);
     out(0x3CE, 5); out(0x3CF, 2); out(0x3CE, 8); out(0x3CF, 0x40);
     (void)mem_read8(&g_cpu, 0xA000, 80);

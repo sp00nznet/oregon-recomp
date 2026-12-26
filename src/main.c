@@ -5,7 +5,7 @@
  *
  *   --data DIR        the player's own copy (default: game)
  *   --save DIR        what the game writes (default: saves)
- *   --16              the game's -16: 16 colours, as on a VGA with no VESA
+ *   --16              the game's -16: 16 colors, as on a VGA with no VESA
  *   --configure       the game's own sound setup (its -CONFIGURE)
  *   --args "..."      anything else for the game's command line
  *   --sound WHAT      sb, adlib, speaker or none, kept in OT.CNF

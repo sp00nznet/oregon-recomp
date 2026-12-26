@@ -1,0 +1,17 @@
+{
+  "title": "The Oregon Trail Deluxe",
+  "repo": "sp00nznet/oregon-recomp",
+  "accent": "#c9762b",
+  "note": {
+    "default": "The build takes a few minutes and under 1 GB. Python, CMake, Git and the Visual Studio Build Tools (about 2 GB) are installed if they are missing. Choose the folder holding your copy of The Oregon Trail Deluxe 3.0 for DOS (OREGON.EXE, OREGON.GXL and the rest). This is MECC's 1992 DOS game, not the 1985 Apple II one."
+  },
+  "game": {
+    "name": "The Oregon Trail Deluxe 3.0 (DOS)",
+    "files": ["OREGON.EXE", "OREGON.GXL", "PRODUCT.PF", "LEGENDS.LST"]
+  },
+  "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "main", "dir": "pcrecomp" }],
+  "setup": {
+    "default": ["cmd", "/c", "Setup.cmd", "-Yes", "-GameDir", "{game}"]
+  },
+  "play": "The Oregon Trail Deluxe.lnk"
+}

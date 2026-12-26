@@ -5,7 +5,7 @@
  * Lifted code runs to completion inside C calls, so nothing can interrupt it
  * the way an IRQ interrupts a real CPU. Instead every loop back-edge counts
  * down a budget (RECOMP_TICK in cpu.h) and recomp_tick() runs here: it moves
- * emulated time on, delivers the timer interrupts that fell due in order --
+ * emulated time on, delivers the timer interrupts (the PIT's and the CMOS clock's) that fell due in order --
  * rendering audio up to each one, so what the music driver writes from its
  * interrupt lands where it was written -- then the keyboard's, the Sound Blaster's and the mouse's, and gives the
  * host a frame.
@@ -82,6 +82,27 @@ static uint16_t pit_count(int ch)
     return (uint16_t)(period - ((clk - pit_start[ch]) % period));
 }
 
+/* ---- the CMOS clock's periodic interrupt ------------------------------------
+ * IRQ 8, 1024 times a second as the BIOS leaves it. MIDPAK plays the music from it
+ * and leaves the timer to the program. Of the other registers only what it asks for. */
+
+static uint8_t  cmos_i, cmos_a = 0x26, cmos_b = 0x02, cmos_c;
+static uint64_t next_rtc = NEVER, rtc_start, rtc_n;
+static int      rtc_pending;
+
+static uint64_t rtc_due(uint64_t n)
+{
+    int rate = cmos_a & 15;
+    if (rate < 3) rate += 7;                  /* 1 and 2 are 256 and 128 a second */
+    return rtc_start + n * PIT_HZ / (32768u >> (rate - 1));
+}
+
+static void rtc_set(void)
+{
+    if (!(cmos_b & 0x40) || !(cmos_a & 15)) { next_rtc = NEVER; rtc_pending = 0; return; }
+    rtc_start = clk; rtc_n = 1; next_rtc = rtc_due(1);
+}
+
 /* ---- keyboard controller ---------------------------------------------------- */
 
 static uint8_t kq[64];
@@ -112,6 +133,10 @@ int machine_port_in(uint16_t port, uint8_t *v)
                if (!pit_flip[ch]) pit_latched[ch] = 0; }
         return 1;
     }
+    case 0x71:
+        *v = cmos_i == 0x0A ? cmos_a : cmos_i == 0x0B ? cmos_b : cmos_i == 0x0C ? cmos_c : cmos_i == 0x0D ? 0x80 : 0;
+        if (cmos_i == 0x0C) cmos_c = 0;        /* reading it lets the next interrupt come */
+        return 1;
     case 0x60: *v = port60; return 1;
     case 0x61: {
         static uint8_t refresh;
@@ -130,6 +155,11 @@ int machine_port_out(uint16_t port, uint8_t v)
     case 0x20: case 0xA0: return 1;            /* EOI: nothing is held in service */
     case 0x21: pic_mask[0] = v; return 1;
     case 0xA1: pic_mask[1] = v; return 1;
+    case 0x70: cmos_i = v & 0x7F; return 1;
+    case 0x71:
+        if (cmos_i == 0x0A) { cmos_a = v & 0x7F; rtc_set(); }
+        if (cmos_i == 0x0B) { int on = (v ^ cmos_b) & 0x40; cmos_b = v; if (on) rtc_set(); }
+        return 1;
     case 0x43: {
         int ch = v >> 6;
         if (ch == 3) return 1;                 /* read-back: not used */
@@ -169,7 +199,7 @@ uint8_t port_in8(CPU *cpu, uint16_t port)
     uint8_t v = 0xFF;
     (void)cpu;
     clk++;                                     /* an ISA read takes about a microsecond, on any CPU */
-    if (clk >= next_t0) g_recomp_tick_budget = 0;        /* the timer is due: poll at the next back-edge */
+    if (clk >= next_t0 || clk >= next_rtc) g_recomp_tick_budget = 0;        /* a timer is due: poll at the next back-edge */
     if (vga_port_in(port, &v) || audio_port_in(port, &v) || machine_port_in(port, &v)) return v;
     if (port < 0x400 && !warned_ports[port]++) trace("[port] in %03X\n", port);
     return 0xFF;
@@ -345,7 +375,10 @@ void call_vector(CPU *cpu, unsigned vec)
 
 void int_handler(CPU *cpu, unsigned num)
 {
+    if (num == 0x66 && cpu->ax != 0x689 && cpu->ax != 0x70C)
+        trace("[66] AX=%04X BX=%04X CX=%04X DX=%04X\n", cpu->ax, cpu->bx, cpu->cx, cpu->dx);
     call_vector(cpu, num);
+    if (num == 0x66 && cpu->ax && cpu->ax < 0x600) trace("[66]   -> %04X\n", cpu->ax);
 }
 
 static void irq(CPU *cpu, int line)
@@ -377,7 +410,7 @@ uint64_t emu_us(void) { return (uint64_t)(clk * (1e6 / PIT_HZ)); }
 void guest_clock(void)
 {
     clk += 24;
-    if (clk >= last_poll + POLL || clk >= next_t0) g_recomp_tick_budget = 0;
+    if (clk >= last_poll + POLL || clk >= next_t0 || clk >= next_rtc) g_recomp_tick_budget = 0;
 }
 
 void machine_report(void)
@@ -415,16 +448,18 @@ void recomp_tick(CPU *cpu)
          * Far behind (the host was busy, a debugger): the time is lost, not replayed */
         if (real > target + (uint64_t)(PIT_HZ / 10)) t_start += (uint64_t)((real - target) * (1e6 / PIT_HZ));
     }
-    while (next_t0 <= target || t0_pending) {
-        if (next_t0 <= target) {
-            if (next_t0 > clk) clk = next_t0;
-            next_t0 = t0_once ? NEVER : next_t0 + pit_div[0];
-            t0_pending = 1;
+    for (;;) {
+        uint64_t due = next_t0 < next_rtc ? next_t0 : next_rtc;
+        int served = 0;
+        if (due <= target) {
+            if (due > clk) clk = due;
+            if (due == next_t0) { next_t0 = t0_once ? NEVER : next_t0 + pit_div[0]; t0_pending = 1; }
+            else { next_rtc = rtc_due(++rtc_n); if (!cmos_c) { cmos_c = 0xC0; rtc_pending = 1; } }
         }
-        if (!irq_ok(cpu, 0)) break;                /* masked or cli: wait, one pending at most */
-        t0_pending = 0;
-        audio_advance(clk);
-        irq(cpu, 0);
+        /* masked or cli: it waits, one pending at most */
+        if (t0_pending && irq_ok(cpu, 0)) { t0_pending = 0; served = 1; audio_advance(clk); irq(cpu, 0); }
+        if (rtc_pending && irq_ok(cpu, 8)) { rtc_pending = 0; served = 1; audio_advance(clk); irq(cpu, 8); }
+        if (due > target && !served) break;
     }
     if (target > clk) clk = target;
     last_poll = clk;
@@ -442,7 +477,7 @@ void recomp_tick(CPU *cpu)
     busy = 0;
 }
 
-void irq_window(CPU *cpu) { if (t0_pending || sb_irq_pending()) recomp_tick(cpu); }
+void irq_window(CPU *cpu) { if (t0_pending || rtc_pending || sb_irq_pending()) recomp_tick(cpu); }
 
 void machine_init(void)
 {
@@ -476,8 +511,7 @@ static unsigned ring_n;
 void host_backtrace(void);
 void recomp_enter(const char *fn)
 {
-    if (in_irq) return;                 /* the program, not its interrupts */
-    ring[ring_n++ & 63] = fn;
+    if (!in_irq) ring[ring_n++ & 63] = fn;                 /* the program, not its interrupts */
     static int init;
     static unsigned from, to;
     static const char *seen[8192];

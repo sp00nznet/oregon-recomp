@@ -191,12 +191,21 @@ int audio_port_in(uint16_t port, uint8_t *v)
     return 0;
 }
 
+static void opl_put(int data, uint8_t v)
+{
+    static uint8_t reg;
+    if (!data) reg = v;
+    else trace("[opl] %.3f %02X=%02X\n", (double)pit_now() / PIT_HZ, reg, v);
+    audio_advance(pit_now());
+    opl_write(data, v);
+}
+
 int audio_port_out(uint16_t port, uint8_t v)
 {
     if (dma_port_out(port, v)) return 1;
     switch (port) {
-    case 0x388: case SB_BASE + 8: case SB_BASE: case SB_BASE + 2: audio_advance(pit_now()); opl_write(0, v); return 1;
-    case 0x389: case SB_BASE + 9: case SB_BASE + 1: case SB_BASE + 3: audio_advance(pit_now()); opl_write(1, v); return 1;
+    case 0x388: case SB_BASE + 8: case SB_BASE: case SB_BASE + 2: opl_put(0, v); return 1;
+    case 0x389: case SB_BASE + 9: case SB_BASE + 1: case SB_BASE + 3: opl_put(1, v); return 1;
     case SB_BASE + 0x4: sb.mixer_i = v; return 1;
     case SB_BASE + 0x5: sb.mixer[sb.mixer_i] = v; return 1;
     case SB_BASE + 0x6:

@@ -113,10 +113,14 @@ class Game:
         return self.p.wait(20)
 
 
+OURS = '--exe', '--out', '--data'
+
+
 def options():
     a = argparse.ArgumentParser()
     a.add_argument('--exe', default='build/oregon.exe')
     a.add_argument('--out', required=True)
     a.add_argument('--data', default='game')
-    a.add_argument('rest', nargs='*')
-    return a.parse_known_args()
+    import sys                               # what follows -- or isn't ours is the game's
+    mine, rest = a.parse_known_args([x for i, x in enumerate(sys.argv[1:], 1) if sys.argv[i - 1] in OURS or x in OURS])
+    return mine, [x for i, x in enumerate(sys.argv[1:], 1) if sys.argv[i - 1] not in OURS and x not in OURS]

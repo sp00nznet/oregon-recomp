@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The letters on the forms are Spleen 8x16 (BSD-2-Clause), in place of a table of unclear origin.
+
 ## [0.1.0] - 2026-12-26
 
 - `OREGON.EXE` 3.0, its 44 overlays and seven sound driver files lifted to C from the

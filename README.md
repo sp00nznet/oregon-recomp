@@ -113,5 +113,5 @@ before a pull request.
 ## License
 
 MIT for the code in this repository ([LICENSE](LICENSE)); ymfm, the OPL2, is
-BSD-3-Clause. See [NOTICE.md](NOTICE.md). The Oregon Trail Deluxe itself is not
+BSD-3-Clause, and the Spleen font BSD-2-Clause. See [NOTICE.md](NOTICE.md). The Oregon Trail Deluxe itself is not
 included and remains its owners'.
